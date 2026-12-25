@@ -2,7 +2,7 @@
 <html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>StradaOS Custom · примерка темы</title>
+<title>Strada Pulse · StradaOS Custom</title>
 <style>
 *{box-sizing:border-box}
 body{background:#080e16;color:#eaf1fa;font:15px system-ui;margin:0;min-height:100vh;display:grid;align-content:center;justify-items:center}
@@ -35,9 +35,21 @@ main svg.icon{width:26px;height:26px;fill:none;stroke:currentColor;stroke-lineca
 .data svg{color:var(--accent)}.status{gap:12px}
 .dock button,.zoom button{width:56px;height:56px}
 main [hidden]{display:none!important}
-#panel{position:absolute;bottom:145px;right:22px;width:186px;padding:10px}
+#panel{position:absolute;bottom:145px;left:104px;width:max-content;min-width:186px;padding:7px}
+#panel.compact{width:max-content;min-width:146px}
+#screen #panel.compact button{padding-right:44px}
+#panel.compact:after{content:'⌃';position:absolute;right:17px;top:calc(50% - 10px);color:var(--tone);pointer-events:none}
+#panel small{white-space:nowrap}
+#panel b{font-size:22px;white-space:nowrap}
+#status{gap:4px}
+#status .radio{width:48px;height:48px;padding:0;justify-content:center;position:relative;background:none;touch-action:manipulation;user-select:none}
+#status .radio:hover{background:var(--line)}
+#status .radio.off{color:var(--muted)}
+#status .radio.off:after{content:'';width:33px;height:2px;background:currentColor;position:absolute;transform:rotate(45deg);box-shadow:0 2px var(--surface)}
+#status .radio:active{color:var(--tone)}
+#engine{width:105px}
 #panel button{display:grid;text-align:left;justify-content:start;padding:9px 12px;gap:5px;width:100%}
-#panel b{font-size:24px}#panel .row{padding:0 6px 5px 12px;border-bottom:1px solid var(--line)}
+#panel .row{padding:0 6px 5px 12px;border-bottom:1px solid var(--line)}
 #panel .row button{width:40px;height:40px;display:flex;justify-content:center}
 small{color:var(--muted);font-size:16px}
 h2{font-size:28px;letter-spacing:-.6px;margin:6px 0 16px}
@@ -48,9 +60,7 @@ h2{font-size:28px;letter-spacing:-.6px;margin:6px 0 16px}
 .dock button{background:#8596aa1b;border-radius:50%;user-select:none;touch-action:manipulation}
 .dock button:hover{outline:2px solid var(--muted)}
 .zoom{right:22px;gap:2px;padding:5px}
-#screen.vertical .zoom,#screen.vertical #panel{right:120px}
-#panel:not([hidden])~.zoom{right:222px}
-#screen.vertical #panel:not([hidden])~.zoom{right:320px}
+#screen.vertical .zoom{right:120px}
 .dock{left:22px;right:auto;top:216px;gap:4px;padding:8px;align-content:space-between}
 .dock button{height:50px;width:50px}
 .wide .dock{top:208px;padding:6px}
@@ -70,9 +80,7 @@ h2{font-size:28px;letter-spacing:-.6px;margin:6px 0 16px}
 #player button:last-of-type{width:44px;margin-left:6px;color:var(--tone)}
 #screen.vertical #gauge{display:grid;grid-template-columns:auto auto;align-self:center;height:84px;width:158px;padding:0;gap:0 7px;align-items:baseline;align-content:center}
 #screen.vertical #gauge:before,#screen.vertical #gauge svg{display:none}
-#screen.vertical #value{font-size:55px}
-#rev{grid-column:1/3;color:var(--muted);font-size:16px;text-align:center}
-#screen:not(.vertical) #rev{display:none}
+#screen.vertical #value{font-size:62px}
 #screen:not(.vertical) #media .track{width:218px}
 #screen:not(.vertical) #volume{width:108px}
 #screen #gauge[data-kind=line]{width:248px;grid-template-columns:84px 1fr}
@@ -140,7 +148,7 @@ h2{font-size:28px;letter-spacing:-.6px;margin:6px 0 16px}
 .wide .dock{gap:5px}
 @media(max-width:730px){nav strong,footer span{width:100%}nav,footer{font-size:12px;gap:5px}button,select{padding:8px}}
 </style>
-<nav aria-label="Варианты оформления"><strong>STRADA / CUSTOM</strong>
+<nav aria-label="Варианты оформления"><strong>STRADA PULSE</strong>
 <button data-theme="graphite">Графит</button><button data-theme="cyber">Техно</button><button data-theme="nordic">Сканди</button><button data-theme="glow">Сияние</button><button data-theme="sport">Спорт</button>
 </nav>
 <div id="frame"><main id="screen">
@@ -170,7 +178,7 @@ h2{font-size:28px;letter-spacing:-.6px;margin:6px 0 16px}
 <path d="M0 -23L18 18L0 10L-18 18Z" fill="var(--accent)" stroke="white" stroke-width="3" stroke-linejoin="round"/>
 </g></g></svg>
 <header class="surface top"><span class="clock">14:28</span><button id="search">Поиск адреса</button><div class="data" id="sensors"></div><div class="status" id="status"></div></header>
-<section class="surface" id="panel" hidden></section>
+<section class="surface compact" id="panel"></section>
 <div id="turn" class="surface"></div>
 <div class="dock surface" id="dock"></div><div class="zoom surface" id="zoom"></div>
 <div class="surface" id="ruler" aria-hidden="true"></div>
@@ -186,7 +194,7 @@ h2{font-size:28px;letter-spacing:-.6px;margin:6px 0 16px}
 <div class="player" id="player"></div>
 <button class="gauge" id="gauge" aria-label="Вид спидометра">
 <svg viewBox="0 0 204 120"><path id="scale" d="M15 107A87 87 0 0 1 189 107" fill="none" stroke="var(--road)" stroke-width="7" stroke-linecap="round" pathLength="100"/><path id="speedArc" d="M15 107A87 87 0 0 1 189 107" fill="none" stroke-width="7" stroke-linecap="round" pathLength="100"/></svg>
-<b id="value">72</b><small id="unit">км/ч</small><span id="strip"></span><span id="rev"></span></button>
+<b id="value">72</b><small id="unit">км/ч</small><span id="strip"></span></button>
 <div class="trip"><div class="row"><small>До цели</small><b>7,4 км</b></div><div class="row"><small>Прибытие</small><b>14:42</b></div></div>
 </div>
 <div id="note" class="surface" hidden></div>
@@ -269,7 +277,7 @@ const slots=[0,1,2,8],extraSlots=[4,5,6];
 function sensorSettings(side=false){
  const list=side?extraSlots:slots,max=side?3:4;
  const scroll=$('box').scrollTop;
- dialog(side?'Справа · до 3 датчиков':'Панель OBD · до 4 датчиков',`<small>Порядок зависит от очередности выбора. Для замены снимите отметку.</small><div class="sensor-list"></div>`);
+ dialog(side?'У ярлыков · до 3 датчиков':'Панель OBD · до 4 датчиков',`<small>Порядок зависит от очередности выбора. Для замены снимите отметку.</small><div class="sensor-list"></div>`);
  sensors.forEach(([,short,v,name],i)=>{
   if(!side&&i===6)return;
   const place=list.indexOf(i),label=document.createElement('label');
@@ -282,24 +290,29 @@ function sensorSettings(side=false){
  });
  $('box').scrollTop=scroll
 }
-function drawScale(speed){
- const h=$('ruler').clientHeight,base=Math.min(60,Math.max(0,speed-100));
- const y=v=>h-32-(v-base)*(h-64)/160;
+const engineControl=document.createElement('label');
+engineControl.innerHTML='Обороты <input id="engine" type="range" min="0" max="7000" step="10" value="2140"><output id="rpmOut"></output>';
+$('resolution').before(engineControl);
+$('engine').oninput=render;
+function drawScale(){
+ const h=$('ruler').clientHeight;
+ const y=v=>h-32-v*(h-64)/7000;
  const x=a=>10+14*(2*a/h-1)**2;
- const pos=y(speed);
+ const pos=connected?y(rpm):h/2;
  let ticks='';
- for(let i=Math.ceil(base/2)*2;i<=base+160;i+=2){
-  const a=y(i),major=i%20===0;
-  ticks+=`<path d="M${x(a)+6} ${a}h${major?11:i%10===0?7:4}" stroke="var(--tone)" opacity="${major?1:.5}" stroke-width="${major?2:1}"/>`;
-  if(major&&Math.abs(a-pos)>30)ticks+=`<text x="58" y="${a+5}" fill="var(--muted)" font-size="14">${i}</text>`
+ for(let i=0;i<=7000;i+=100){
+  const a=y(i),major=i%1000===0;
+  ticks+=`<path d="M${x(a)+5} ${a}h${major?10:i%500===0?7:4}" stroke="var(--tone)" opacity="${major?1:.5}" stroke-width="${major?2:1}"/>`;
+  if(major&&Math.abs(a-pos)>30)ticks+=`<text x="56" y="${a+5}" fill="var(--muted)" font-size="14">${i}</text>`
  }
  const curve=`M24 0 Q-4 ${h/2} 24 ${h}`;
  $('ruler').innerHTML=`<svg text-anchor="middle"><defs><clipPath id="filled"><rect y="${pos}" width="84" height="${h}"/></clipPath></defs>
  <path d="${curve}" fill="none" stroke="var(--line)" stroke-width="5"/>
- <path d="${curve}" fill="none" stroke="var(--tone)" stroke-width="5" clip-path="url(#filled)"/>
- ${ticks}<path d="M${x(pos)-6} ${pos}H34" stroke="var(--tone)" stroke-width="7" stroke-linecap="round"/>
- <text x="58" y="${pos+5}" fill="currentColor" font-weight="bold" font-size="21">${speed}</text>
- <text x="58" y="${pos+21}" fill="var(--muted)" font-size="12">км/ч</text></svg>`
+ ${ticks}
+ ${connected?`<path d="${curve}" fill="none" stroke="var(--tone)" stroke-width="5" clip-path="url(#filled)"/>
+ <path d="M${x(pos)-6} ${pos}H29" stroke="var(--tone)" stroke-width="6" stroke-linecap="round"/>`:''}
+ <text x="56" y="${pos+5}" fill="currentColor" font-weight="bold" font-size="19">${connected?rpm:'—'}</text>
+ <text x="56" y="${pos+21}" fill="var(--muted)" font-size="12">${connected?'об/мин':'нет OBD'}</text></svg>`
 }
 function swap(list,i,value){
  const j=list.indexOf(value);
@@ -314,14 +327,15 @@ function instruments(){
  $('screen').style.setProperty('--tint',dynamic&&speed?'var(--tone)':'var(--surface)');
  $('screen').classList.toggle('vertical',kind==='vertical');
  $('ruler').hidden=kind!=='vertical';
- if(kind==='vertical')drawScale(speed);
- rpm=speed?2140:820;
- const hourly=Math.max(.8,speed*.082);
+ rpm=Number($('engine').value);
+ $('rpmOut').textContent=connected?rpm:'—';
+ $('engine').disabled=!connected;
+ if(kind==='vertical')drawScale();
+ const hourly=rpm?Math.max(.8,speed*.082):0;
  sensors[1][2]=speed?(hourly*100/speed).toFixed(1).replace('.',',')+' л/100 км':'—';
  sensors[3][2]=rpm+' об/мин';
  sensors[7][2]=speed+' км/ч';
  sensors[8][2]=hourly.toFixed(1).replace('.',',')+' л/ч';
- $('rev').textContent=(connected?rpm:'—')+' об/мин';
  $('gauge').dataset.kind=kind;
  const dual=kind==='combined';
  $('unit').textContent=dual?'км/ч · '+(connected?rpm:'—')+' об/мин':'км/ч';
@@ -332,11 +346,11 @@ function instruments(){
  $('strip').innerHTML=`<div style="--fill:${fill}%"></div><small>${connected?rpm:'—'} об/мин</small>`;
 }
 const kinds=['vertical','line','arc','combined'];
-$('gauge').onclick=()=>choose('Вид спидометра',['Вертикальная шкала','Линейный · обороты','Дуга · скорость','Дуга · обороты'],kinds.indexOf(kind),i=>{kind=kinds[i];instruments()});
+$('gauge').onclick=()=>choose('Вид приборов',['Тахометр справа','Линейный · обороты','Дуга · скорость','Дуга · обороты'],kinds.indexOf(kind),i=>{kind=kinds[i];instruments()});
 $('setup').onclick=()=>{
  dialog('Настройки темы',`<label><input id="color" type="checkbox" ${dynamic?'checked':''}> Цвет по скорости</label>
- <label><input id="extra" type="checkbox" ${$('panel').hidden?'':'checked'}> Дополнительные датчики справа</label>
- <div id="choices"><button id="topList">Панель OBD</button><button id="sideList">Датчики справа</button><button id="pick">Вид спидометра</button></div><p>Для замены удерживайте цветной ярлык. Изменения действуют до перезагрузки макета.</p>`);
+  <label><input id="extra" type="checkbox" ${$('panel').hidden?'':'checked'}> Карточка OBD рядом с ярлыками</label>
+  <div id="choices"><button id="topList">Панель OBD</button><button id="sideList">Датчики у ярлыков</button><button id="pick">Вид приборов</button></div><p>Для замены удерживайте цветной ярлык. Изменения действуют до перезагрузки макета.</p>`);
  $('topList').onclick=()=>sensorSettings();$('sideList').onclick=()=>sensorSettings(true);
  $('color').onchange=e=>{dynamic=e.target.checked;instruments()};
  $('extra').onchange=e=>{$('panel').hidden=!e.target.checked};
@@ -345,12 +359,16 @@ $('setup').onclick=()=>{
 function render(){
  instruments();
  $('sensors').replaceChildren();
- $('panel').innerHTML=`<div class="row"><small>OBD · ${connected?'демо':'нет связи'}</small><button aria-label="Скрыть">${icon('right')}</button></div>`;
- $('panel').querySelector('button').onclick=()=>$('panel').hidden=true;
- [slots,extraSlots].forEach((list,side)=>list.forEach(id=>{
+ const compact=$('panel').classList.contains('compact');
+ const expand=()=>{$('panel').classList.toggle('compact');render()};
+ $('panel').innerHTML=compact?'':`<div class="row"><small>OBD · ${connected?'демо':'нет связи'}</small><button aria-label="Свернуть">${icon('left')}</button></div>`;
+ if(!compact)$('panel').querySelector('button').onclick=expand;
+ if(!extraSlots.length)$('panel').append(btn('plus','Выбрать датчики',()=>sensorSettings(true)));
+ [slots,extraSlots].forEach((list,side)=>list.forEach((id,i)=>{
+  if(side&&compact&&i)return;
   const [k,n,v]=sensors[id];
   const reading=id===1&&!Number($('speed').value)&&!list.includes(8)?sensors[8][2]:v;
-  const b=btn(k,n,()=>sensorSettings(!!side));
+  const b=side&&compact?btn(k,'Развернуть · '+n,expand):btn(k,n,()=>sensorSettings(!!side));
   b.className=k;
   b.innerHTML=(side?`<small>${n}</small>`:icon(k)+n)+`<b>${connected?reading:'—'}</b>`;
   $(side?'panel':'sensors').append(b)
@@ -364,7 +382,23 @@ function render(){
  $('song').textContent=empty?'Включить музыку':songs[song];$('play').innerHTML=icon(playing?'pause':'play');
  $('play').setAttribute('aria-label',playing?'Пауза':'Играть');$('play').title=$('play').getAttribute('aria-label')
 }
-$('status').innerHTML=`<button id="weather" aria-label="Погода">${icon('cloud')}<b>+22°</b></button>`+icon('wifi')+icon('bt');
+$('status').innerHTML=`<button id="weather" aria-label="Погода">${icon('cloud')}<b>+22°</b></button>`;
+for(const [key,name] of [['wifi','Wi-Fi'],['bt','Bluetooth']]){
+ let on=true;
+ const state=()=>on?'включён':'выключен';
+ const b=btn(key,name,()=>{
+  dialog('Настройки '+name,`<p>Демо · ${name} ${state()}. На магнитоле здесь откроются настройки ${name}.</p><button id="radioSwitch">${on?'Выключить':'Включить'}</button>`);
+  $('radioSwitch').onclick=()=>{closeBox();toggle()}
+ });
+ b.id=key;b.className='radio';
+ function update(){
+  b.classList.toggle('off',!on);
+  b.title=`${name} · ${state()}. Нажмите для настроек, удерживайте для переключения`;
+  b.setAttribute('aria-label',b.title)
+ }
+ function toggle(){on=!on;update();note(`${name} ${state()} · демо`)}
+ gestures(b,toggle);update();$('status').append(b)
+}
 $('weather').onclick=()=>dialog('Погода · демо',`<div class="row"><strong style="font-size:36px">+22 °C</strong>Облачно · ощущается как +20°</div><small>Ветер 4 м/с · влажность 53 %</small>
 <div class="hours">${[22,21,20,19,17].map((t,i)=>`<div><small>${15+i}:00</small>${icon('cloud')}+${t}°</div>`).join('')}</div>
 ${['Сегодня','Завтра','Послезавтра'].map((d,i)=>`<div class="row">${d}<small>Осадки ${[10,30,20][i]} %</small><b>+${12+i}° / +${23+i}°</b></div>`).join('')}`);
