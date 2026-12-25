@@ -1,6 +1,6 @@
 # Локальная сборка на Windows
 
-Нужны Git, JDK 17 и Android SDK (платформа 35 и Build Tools 35.0.0). Скрипт ищет инструменты в `%LOCALAPPDATA%\StradaOS-Custom\jdk` и `%LOCALAPPDATA%\StradaOS-Custom\sdk`, затем использует `JAVA_HOME` и `ANDROID_HOME`. Параметры `-JavaHome` и `-SdkRoot` позволяют явно указать пути.
+Нужны Git, JDK 17 и Android SDK (платформа 35 и Build Tools 34.0.0 для сборки v2.56.0). Скрипт ищет инструменты в `%LOCALAPPDATA%\StradaOS-Custom\jdk` и `%LOCALAPPDATA%\StradaOS-Custom\sdk`, затем использует `JAVA_HOME` и `ANDROID_HOME`. Параметры `-JavaHome` и `-SdkRoot` позволяют явно указать пути.
 
 В PowerShell из корня `StradaOS-Custom`:
 
