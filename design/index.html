@@ -35,7 +35,7 @@ main svg.icon{width:26px;height:26px;fill:none;stroke:currentColor;stroke-lineca
 .data svg{color:var(--accent)}.status{gap:12px}
 .dock button,.zoom button{width:56px;height:56px}
 main [hidden]{display:none!important}
-#panel{position:absolute;bottom:145px;left:22px;width:204px;padding:10px}
+#panel{position:absolute;bottom:145px;right:22px;width:186px;padding:10px}
 #panel button{display:grid;text-align:left;justify-content:start;padding:9px 12px;gap:5px;width:100%}
 #panel b{font-size:24px}#panel .row{padding:0 6px 5px 12px;border-bottom:1px solid var(--line)}
 #panel .row button{width:40px;height:40px;display:flex;justify-content:center}
@@ -47,7 +47,43 @@ h2{font-size:28px;letter-spacing:-.6px;margin:6px 0 16px}
 .dock,.zoom{display:grid;position:absolute;align-items:center;right:22px;padding:10px;gap:9px;bottom:145px}
 .dock button{background:#8596aa1b;border-radius:50%;user-select:none;touch-action:manipulation}
 .dock button:hover{outline:2px solid var(--muted)}
-.zoom{right:118px;gap:2px;padding:5px}
+.zoom{right:22px;gap:2px;padding:5px}
+#screen.vertical .zoom,#screen.vertical #panel{right:120px}
+#panel:not([hidden])~.zoom{right:222px}
+#screen.vertical #panel:not([hidden])~.zoom{right:320px}
+.dock{left:22px;right:auto;top:216px;gap:4px;padding:8px;align-content:space-between}
+.dock button{height:50px;width:50px}
+.wide .dock{top:208px;padding:6px}
+.wide .dock button{height:44px;width:44px}
+#turn[hidden]~.dock{top:auto;gap:10px}
+#ruler{position:absolute;right:22px;top:109px;bottom:145px;width:84px;border-radius:36px 26px 26px 36px;overflow:hidden}
+#ruler svg{display:block;width:100%;height:100%}
+#screen .surface{background-color:color-mix(in srgb,var(--surface),var(--tint) 7%);border-color:color-mix(in srgb,var(--line),var(--tint) 28%)}
+#screen .bar{border-bottom-color:var(--tone)}
+#screen .gauge:before{background:color-mix(in srgb,var(--surface),var(--tint) 7%)}
+#screen.ready .surface,#screen.ready .gauge:before{transition:background-color .4s,border-color .4s}
+#screen.instant .surface,#screen.instant .gauge:before{transition:none}
+#screen .dock button:active,#screen .zoom button:active{outline:2px solid var(--tone)}
+#volume{width:148px;margin:0;height:46px;cursor:pointer;appearance:none;background:linear-gradient(to right,var(--tone) var(--level),var(--line) var(--level)) center/100% 8px no-repeat}
+#volume::-webkit-slider-thumb{appearance:none;width:21px;height:21px;border-radius:50%;background:var(--tone);box-shadow:0 1px 4px #0005}
+#player{gap:9px}
+#player button:last-of-type{width:44px;margin-left:6px;color:var(--tone)}
+#screen.vertical #gauge{display:grid;grid-template-columns:auto auto;align-self:center;height:84px;width:158px;padding:0;gap:0 7px;align-items:baseline;align-content:center}
+#screen.vertical #gauge:before,#screen.vertical #gauge svg{display:none}
+#screen.vertical #value{font-size:55px}
+#rev{grid-column:1/3;color:var(--muted);font-size:16px;text-align:center}
+#screen:not(.vertical) #rev{display:none}
+#screen:not(.vertical) #media .track{width:218px}
+#screen:not(.vertical) #volume{width:108px}
+#screen #gauge[data-kind=line]{width:248px;grid-template-columns:84px 1fr}
+#screen #gauge[data-kind=line] b{font-size:44px}
+#screen .data button{padding:0 9px}
+#screen .data.tight button{font-size:16px;padding:0 6px}
+#screen .data.tight svg{display:none}
+#box .sensor-list{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px}
+#box .sensor-list label{font-size:16px;cursor:pointer}
+#box .sensor-list small{display:block;margin-left:30px;font-size:14px}
+#box .sensor-list label:has(:disabled){opacity:.56}
 .bar{position:absolute;left:22px;right:22px;bottom:18px;height:104px;padding:15px 24px;gap:24px}
 .album{width:74px;height:74px;border-radius:13px;overflow:hidden;box-shadow:0 2px 10px #0003;flex-shrink:0}
 .track{width:295px;display:grid;gap:7px}.track b{font-size:22px}.track .progress{height:4px}
@@ -66,7 +102,7 @@ h2{font-size:28px;letter-spacing:-.6px;margin:6px 0 16px}
 .top{gap:14px}.data{gap:4px}
 .data button{border-radius:24px;font-size:17px;gap:6px}
 .data svg{width:22px}
-.data button:nth-child(1) svg{color:#56b6a7}.data button:nth-child(3) svg{color:#739ece}
+.data .temp svg{color:#56b6a7}.data .battery svg{color:#739ece}
 .bar{border-bottom:3px solid var(--tone);gap:16px}
 #play{background:var(--tone);color:var(--land)}
 #media{gap:20px;text-align:left;user-select:none;touch-action:pan-y}
@@ -121,11 +157,11 @@ h2{font-size:28px;letter-spacing:-.6px;margin:6px 0 16px}
 <path fill="var(--green)" d="M470 190h151v102H470zM986 68h155v97H986zM582 555h201v106H582zM657 69h120v82H657z"/></g>
 <path d="M-90 140 Q245 110 370 287T739 527T1120 691L1500 570" stroke="var(--water)" stroke-width="65" fill="none"/>
 <g fill="none" stroke-linejoin="round"><use href="#roads" stroke="var(--land)" stroke-width="20"/><use href="#roads" stroke="var(--road)" stroke-width="12"/>
-<path d="M628 555L632 505Q637 453 670 423L938 264Q967 247 1046 240L1310 218" stroke="var(--land)" stroke-width="17"/>
+<path id="outline" d="M628 555L632 505Q637 453 670 423L938 264Q967 247 1046 240L1310 218" stroke="var(--land)" stroke-width="17"/>
 <path id="path" d="M628 555L632 505Q637 453 670 423L938 264Q967 247 1046 240L1310 218" stroke="var(--accent)" stroke-width="9"/>
 </g>
 <g font-size="17" fill="var(--muted)" stroke="var(--land)" stroke-width="4" paint-order="stroke">
-<text x="660" y="225">ул. Абая</text><text transform="translate(738 362) rotate(-31)">проспект Аль-Фараби</text>
+<text x="660" y="225">ул. Абая</text><text transform="translate(684 359) rotate(-31)">проспект Аль-Фараби</text>
 <text transform="translate(984 252) rotate(59)">ул. Байтурсынова</text><text transform="translate(715 540) rotate(-5)">ул. Тәуелсіздік</text>
 <text transform="translate(1030 171) rotate(-16)">Городской парк</text><text x="540" y="369" transform="rotate(31 540 369)">ул. Гоголя</text>
 </g>
@@ -137,6 +173,7 @@ h2{font-size:28px;letter-spacing:-.6px;margin:6px 0 16px}
 <section class="surface" id="panel" hidden></section>
 <div id="turn" class="surface"></div>
 <div class="dock surface" id="dock"></div><div class="zoom surface" id="zoom"></div>
+<div class="surface" id="ruler" aria-hidden="true"></div>
 <div class="surface bar">
 <button id="media" aria-label="Открыть плеер">
 <svg class="album" viewBox="0 0 74 74" aria-label="Обложка">
@@ -149,13 +186,13 @@ h2{font-size:28px;letter-spacing:-.6px;margin:6px 0 16px}
 <div class="player" id="player"></div>
 <button class="gauge" id="gauge" aria-label="Вид спидометра">
 <svg viewBox="0 0 204 120"><path id="scale" d="M15 107A87 87 0 0 1 189 107" fill="none" stroke="var(--road)" stroke-width="7" stroke-linecap="round" pathLength="100"/><path id="speedArc" d="M15 107A87 87 0 0 1 189 107" fill="none" stroke-width="7" stroke-linecap="round" pathLength="100"/></svg>
-<b id="value">72</b><small id="unit">км/ч</small><span id="strip"></span></button>
+<b id="value">72</b><small id="unit">км/ч</small><span id="strip"></span><span id="rev"></span></button>
 <div class="trip"><div class="row"><small>До цели</small><b>7,4 км</b></div><div class="row"><small>Прибытие</small><b>14:42</b></div></div>
 </div>
 <div id="note" class="surface" hidden></div>
 <div id="shade" hidden><section class="surface" id="box" role="dialog" aria-modal="true" aria-labelledby="caption"></section></div>
 </main></div>
-<footer><label>Скорость <input id="speed" type="range" min="0" max="160" value="52"><output id="readout"></output></label><select id="resolution" aria-label="Размер экрана"><option>1280×720</option><option>1024×600</option><option>1280×480</option></select><button id="day">Включить день</button><button id="signal">Отключить OBD</button><button id="idle">Без трека</button><button id="mode">Скрыть манёвр</button><button id="setup">Настройки темы</button><small>Демо · Нажмите погоду или прибор. Смахните обложку для смены трека, удерживайте цветной ярлык для замены.</small></footer>
+<footer><label>Скорость <input id="speed" type="range" min="0" max="220" value="52"><output id="readout"></output></label><select id="resolution" aria-label="Размер экрана"><option>1280×720</option><option>1024×600</option><option>1280×480</option></select><button id="day">Включить день</button><button id="signal">Отключить OBD</button><button id="idle">Без трека</button><button id="mode">Без маршрута</button><button id="setup">Настройки темы</button><small>Демо · Нажмите погоду или прибор. Смахните обложку для смены трека, удерживайте цветной ярлык для замены.</small></footer>
 <script>
 const $=id=>document.getElementById(id);
 const paths={
@@ -180,7 +217,7 @@ const paths={
 };
 const icon=k=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
 const btn=(k,title,action)=>{const b=document.createElement('button');b.title=title;b.setAttribute('aria-label',title);b.innerHTML=icon(k);b.onclick=action;return b};
-let connected=true,zoom=1,playing=true,song=0,timer,empty=false,dynamic=true,kind='combined';
+let connected=true,zoom=1,playing=true,song=0,timer,empty=false,dynamic=true,kind='vertical';
 const songs=['Ночной маршрут','Утренний рейс','Мимо огней'];
 function note(s){clearTimeout(timer);$('note').hidden=false;$('note').textContent=s;timer=setTimeout(()=>$('note').hidden=true,2050)}
 function theme(name){
@@ -226,9 +263,44 @@ function gestures(b,hold,swipe){
  };
  b.addEventListener('click',e=>{if(handled&&e.detail)e.stopImmediatePropagation()},true)
 }
-const rpm=2140;
-const sensors=[['temp','ОЖ','88 °C'],['fuel','Расход','8,2 л/100 км'],['battery','АКБ','14,1 В'],['rpm','Об/мин',rpm],['rpm','Нагрузка','24 %'],['temp','Впуск','32 °C'],['rpm','Дроссель','19 %'],['nav','Скорость','52 км/ч']];
-const slots=[0,1,2,3,4,5,6];
+let rpm=2140;
+const sensors=[['temp','ОЖ','88 °C','Температура ОЖ'],['fuel','Расход','8,2 л/100 км','Мгновенный расход'],['battery','АКБ','14,1 В','Напряжение'],['rpm','Обороты',rpm,'Обороты двигателя'],['rpm','Нагрузка','24 %'],['temp','Впуск','32 °C'],['rpm','Дроссель','19 %'],['nav','Скорость','52 км/ч'],['fuel','В час','4,3 л/ч','Расход в час'],['fuel','Средний','7,6 л/100 км','Средний расход'],['fuel','Топливо','45 %'],['temp','Масло','—'],['temp','Снаружи','—']];
+const slots=[0,1,2,8],extraSlots=[4,5,6];
+function sensorSettings(side=false){
+ const list=side?extraSlots:slots,max=side?3:4;
+ const scroll=$('box').scrollTop;
+ dialog(side?'Справа · до 3 датчиков':'Панель OBD · до 4 датчиков',`<small>Порядок зависит от очередности выбора. Для замены снимите отметку.</small><div class="sensor-list"></div>`);
+ sensors.forEach(([,short,v,name],i)=>{
+  if(!side&&i===6)return;
+  const place=list.indexOf(i),label=document.createElement('label');
+  label.innerHTML=`<input type="checkbox" ${place>=0?'checked':list.length>=max?'disabled':''}> ${name||short}<small>${place>=0?'№ '+(place+1)+' · ':''}${connected?v:'—'}</small>`;
+  label.firstChild.onchange=()=>{
+   if(place>=0)list.splice(place,1);else list.push(i);
+   render();sensorSettings(side)
+  };
+  $('box').lastChild.append(label)
+ });
+ $('box').scrollTop=scroll
+}
+function drawScale(speed){
+ const h=$('ruler').clientHeight,base=Math.min(60,Math.max(0,speed-100));
+ const y=v=>h-32-(v-base)*(h-64)/160;
+ const x=a=>10+14*(2*a/h-1)**2;
+ const pos=y(speed);
+ let ticks='';
+ for(let i=Math.ceil(base/2)*2;i<=base+160;i+=2){
+  const a=y(i),major=i%20===0;
+  ticks+=`<path d="M${x(a)+6} ${a}h${major?11:i%10===0?7:4}" stroke="var(--tone)" opacity="${major?1:.5}" stroke-width="${major?2:1}"/>`;
+  if(major&&Math.abs(a-pos)>30)ticks+=`<text x="58" y="${a+5}" fill="var(--muted)" font-size="14">${i}</text>`
+ }
+ const curve=`M24 0 Q-4 ${h/2} 24 ${h}`;
+ $('ruler').innerHTML=`<svg text-anchor="middle"><defs><clipPath id="filled"><rect y="${pos}" width="84" height="${h}"/></clipPath></defs>
+ <path d="${curve}" fill="none" stroke="var(--line)" stroke-width="5"/>
+ <path d="${curve}" fill="none" stroke="var(--tone)" stroke-width="5" clip-path="url(#filled)"/>
+ ${ticks}<path d="M${x(pos)-6} ${pos}H34" stroke="var(--tone)" stroke-width="7" stroke-linecap="round"/>
+ <text x="58" y="${pos+5}" fill="currentColor" font-weight="bold" font-size="21">${speed}</text>
+ <text x="58" y="${pos+21}" fill="var(--muted)" font-size="12">км/ч</text></svg>`
+}
 function swap(list,i,value){
  const j=list.indexOf(value);
  if(j>=0)list[j]=list[i];
@@ -238,22 +310,34 @@ function instruments(){
  const speed=Number($('speed').value);
  $('value').textContent=speed;$('readout').textContent=speed+' км/ч';
  const tones=$('screen').classList.contains('day')?['#916914','#327459','#985b2a','#a24949']:['#d5ba78','#87c3a5','#d5a078','#d48b88'];
- $('screen').style.setProperty('--tone',dynamic?tones[speed<40?0:speed<=60?1:speed<70?2:3]:'var(--accent)');
+ $('screen').style.setProperty('--tone',dynamic&&speed?tones[speed<40?0:speed<=60?1:speed<70?2:3]:'var(--accent)');
+ $('screen').style.setProperty('--tint',dynamic&&speed?'var(--tone)':'var(--surface)');
+ $('screen').classList.toggle('vertical',kind==='vertical');
+ $('ruler').hidden=kind!=='vertical';
+ if(kind==='vertical')drawScale(speed);
+ rpm=speed?2140:820;
+ const hourly=Math.max(.8,speed*.082);
+ sensors[1][2]=speed?(hourly*100/speed).toFixed(1).replace('.',',')+' л/100 км':'—';
+ sensors[3][2]=rpm+' об/мин';
+ sensors[7][2]=speed+' км/ч';
+ sensors[8][2]=hourly.toFixed(1).replace('.',',')+' л/ч';
+ $('rev').textContent=(connected?rpm:'—')+' об/мин';
  $('gauge').dataset.kind=kind;
  const dual=kind==='combined';
  $('unit').textContent=dual?'км/ч · '+(connected?rpm:'—')+' об/мин':'км/ч';
  $('unit').style.fontSize=dual?'14px':'16px';
  const fill=connected?rpm/7000*100:0;
- $('speedArc').setAttribute('stroke-dasharray',`${dual?fill:speed/1.6} 101`);
+ $('speedArc').setAttribute('stroke-dasharray',`${dual?fill:speed/2.2} 101`);
  $('speedArc').style.opacity=(dual?fill:speed)?1:0;
  $('strip').innerHTML=`<div style="--fill:${fill}%"></div><small>${connected?rpm:'—'} об/мин</small>`;
 }
-const kinds=['line','arc','combined'];
-$('gauge').onclick=()=>choose('Вид спидометра',['Линейный · обороты','Дуга · скорость','Дуга · обороты'],kinds.indexOf(kind),i=>{kind=kinds[i];instruments()});
+const kinds=['vertical','line','arc','combined'];
+$('gauge').onclick=()=>choose('Вид спидометра',['Вертикальная шкала','Линейный · обороты','Дуга · скорость','Дуга · обороты'],kinds.indexOf(kind),i=>{kind=kinds[i];instruments()});
 $('setup').onclick=()=>{
  dialog('Настройки темы',`<label><input id="color" type="checkbox" ${dynamic?'checked':''}> Цвет по скорости</label>
- <label><input id="extra" type="checkbox" ${$('panel').hidden?'':'checked'}> Дополнительные датчики слева</label>
- <button id="pick">Вид спидометра</button><p>Для замены нажмите на датчик или удерживайте цветной ярлык. Изменения действуют до перезагрузки макета.</p>`);
+ <label><input id="extra" type="checkbox" ${$('panel').hidden?'':'checked'}> Дополнительные датчики справа</label>
+ <div id="choices"><button id="topList">Панель OBD</button><button id="sideList">Датчики справа</button><button id="pick">Вид спидометра</button></div><p>Для замены удерживайте цветной ярлык. Изменения действуют до перезагрузки макета.</p>`);
+ $('topList').onclick=()=>sensorSettings();$('sideList').onclick=()=>sensorSettings(true);
  $('color').onchange=e=>{dynamic=e.target.checked;instruments()};
  $('extra').onchange=e=>{$('panel').hidden=!e.target.checked};
  $('pick').onclick=$('gauge').onclick
@@ -261,14 +345,18 @@ $('setup').onclick=()=>{
 function render(){
  instruments();
  $('sensors').replaceChildren();
- $('panel').innerHTML=`<div class="row"><small>OBD · ${connected?'демо':'нет связи'}</small><button aria-label="Скрыть">${icon('left')}</button></div>`;
+ $('panel').innerHTML=`<div class="row"><small>OBD · ${connected?'демо':'нет связи'}</small><button aria-label="Скрыть">${icon('right')}</button></div>`;
  $('panel').querySelector('button').onclick=()=>$('panel').hidden=true;
- slots.forEach((id,i)=>{
+ [slots,extraSlots].forEach((list,side)=>list.forEach(id=>{
   const [k,n,v]=sensors[id];
-  const b=btn(k,n,()=>choose('Выберите показатель',sensors.map(s=>s[1]),id,j=>{swap(slots,i,j);render()}));
-  b.innerHTML=(i<4?icon(k)+n:`<small>${n}</small>`)+`<b>${connected?v:'—'}</b>`;
-  $(i<4?'sensors':'panel').append(b)
- });
+  const reading=id===1&&!Number($('speed').value)&&!list.includes(8)?sensors[8][2]:v;
+  const b=btn(k,n,()=>sensorSettings(!!side));
+  b.className=k;
+  b.innerHTML=(side?`<small>${n}</small>`:icon(k)+n)+`<b>${connected?reading:'—'}</b>`;
+  $(side?'panel':'sensors').append(b)
+ }));
+ $('sensors').classList.remove('tight');
+ $('sensors').classList.toggle('tight',$('sensors').offsetWidth>$('screen').offsetWidth-510);
  $('idle').textContent=empty?'Вернуть трек':'Без трека';
  $('artist').textContent=empty?'Нажмите ▶ для запуска':(playing?'Демо':'Пауза')+' · 1:42 / 3:15';
  $('media').querySelector('.progress').hidden=empty;
@@ -300,17 +388,33 @@ for(const [k,t,d] of [['plus','Приблизить',.2],['minus','Отдали�
  $('zoom').append(btn(k,t,()=>{zoom=d?Math.max(.85,Math.min(1.8,zoom+d)):1;$('cartography').setAttribute('transform',`translate(792 351) scale(${zoom}) translate(-792 -351)`)}));
 function skip(delta){song=(song+delta+songs.length)%songs.length;empty=false;playing=true;render()}
 const play=btn('pause','Пауза',()=>{empty=false;playing=!playing;render()});play.id='play';
-$('player').append(btn('prev','Назад',()=>skip(-1)),play,btn('next','Далее',()=>skip(1)),btn('volume','Громкость',()=>note('Громкость · 65%')));
+const volume=document.createElement('input');
+volume.type='range';volume.id='volume';volume.value=60;volume.setAttribute('aria-label','Громкость');
+let previous=60;
+const mute=btn('volume','Выключить звук',()=>{volume.value=+volume.value?0:previous;volume.oninput()});
+volume.oninput=()=>{
+ if(+volume.value)previous=+volume.value;
+ volume.style.setProperty('--level',volume.value+'%');volume.title=volume.value+'%';
+ mute.title=+volume.value?'Выключить звук':'Включить звук';mute.setAttribute('aria-label',mute.title);
+ mute.style.opacity=+volume.value?1:.5
+};
+volume.oninput();
+$('player').append(btn('prev','Назад',()=>skip(-1)),play,btn('next','Далее',()=>skip(1)),mute,volume);
 $('media').onclick=()=>{
  dialog('Плеер · демо',`<p>В StradaOS откроется музыкальное приложение.</p><h2>${$('song').textContent}</h2><button id="toggle">${playing?'Пауза':'Играть'}</button>`);
  $('toggle').onclick=()=>{play.click();closeBox()}
 };
 gestures($('media'),()=>dialog('Диагностика плеера',`<p>Демо · ${empty?'Нет активного трека':playing?'Воспроизведение':'Пауза'}</p>`),skip);
 $('idle').onclick=()=>{empty=!empty;playing=!empty;render()};
-$('speed').oninput=()=>{sensors[7][2]=$('speed').value+' км/ч';render()};
-$('day').onclick=()=>{$('day').textContent=$('screen').classList.toggle('day')?'Включить ночь':'Включить день';instruments()};
+$('speed').oninput=render;
+$('day').onclick=()=>{$('screen').classList.add('instant');$('day').textContent=$('screen').classList.toggle('day')?'Включить ночь':'Включить день';instruments();void $('screen').offsetWidth;$('screen').classList.remove('instant')};
 $('signal').onclick=()=>{connected=!connected;$('signal').textContent=connected?'Отключить OBD':'Подключить OBD';render()};
-$('mode').onclick=()=>{$('turn').hidden=!$('turn').hidden;$('mode').textContent=$('turn').hidden?'Показать манёвр':'Скрыть манёвр'};
+$('mode').onclick=()=>{
+ const off=$('turn').hidden=!$('turn').hidden;
+ $('mode').textContent=off?'Включить маршрут':'Без маршрута';
+ for(const id of ['path','outline'])$(id).style.display=off?'none':'';
+ document.querySelector('.trip').innerHTML=(off?[['За поездку','24,6 км'],['Время в пути','00:34']]:[['До цели','7,4 км'],['Прибытие','14:42']]).map(([k,v])=>`<div class="row"><small>${k}</small><b>${v}</b></div>`).join('')
+};
 function fit(){
  const [w,h]=$('resolution').value.split('×').map(Number);
  const height=Math.max(660,1280*h/w);
@@ -318,8 +422,9 @@ function fit(){
  const ratio=$('frame').clientWidth/width;
  $('frame').style.height=height*ratio+'px';
  Object.assign($('screen').style,{width:width+'px',height:height+'px',transform:`scale(${ratio})`});
- $('screen').classList.toggle('wide',width>1500)
+ $('screen').classList.toggle('wide',width>1500);render()
 }
-$('resolution').onchange=fit;window.onresize=fit;fit();render();
+$('resolution').onchange=fit;window.onresize=fit;fit();
+void $('screen').offsetWidth;$('screen').classList.add('ready');
 </script>
 </html>
