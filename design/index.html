@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StradaOS Custom · примерка темы</title>
+<style>
+*{box-sizing:border-box}
+body{background:#080e16;color:#eaf1fa;font:15px system-ui;margin:0;min-height:100vh;display:grid;align-content:center;justify-items:center}
+nav,footer{width:min(96vw,1440px);display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:16px 0}
+nav strong{margin-right:auto;letter-spacing:.06em}
+button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid #364052;background:#16202e;border-radius:10px;padding:10px 14px}
+button:hover,select:hover{background:#28394b}
+nav button[aria-pressed=true]{background:#d8e8f5;color:#09111c}
+footer{font-size:14px;color:#aebcd0}footer span{margin-left:auto}
+#frame{overflow:hidden;width:min(96vw,1440px);position:relative;border-radius:16px;box-shadow:0 15px 60px #0009;outline:1px solid #ffffff29}
+main{position:absolute;inset:0;transform-origin:0 0;width:1280px;height:720px;--accent:#ffb366;--glass:#1c2939ef;--line:#ffffff25;--muted:#b6c3d2;--land:#172332;--street:#39495a;--road:#667381;--green:#193a39;--water:#103f56;--r:24px;--text:#f7fafc;color:var(--text);background:var(--land);font:500 19px Arial,sans-serif;font-variant-numeric:tabular-nums}
+main[data-style=glow]{--accent:#63f9c3;--glass:#202947e8;--land:#151b38;--street:#293963;--road:#516692;--green:#143544;--water:#122d56;--line:#a4b2ff55;--r:29px}
+main[data-style=cyber]{--accent:#47edff;--glass:#071a25ee;--land:#091620;--street:#173a4b;--road:#29637c;--green:#0b2929;--water:#06243c;--line:#49e0ff77;--r:12px}
+main[data-style=sport]{--accent:#ff604c;--glass:#17181cf5;--land:#17181b;--street:#323337;--road:#57595f;--green:#232d29;--water:#1a2a35;--line:#ffffff2b;--r:16px}
+main[data-style=glass]{--accent:#ffa442;--glass:#252c34c9;--land:#20242c;--street:#404653;--road:#76716c;--green:#263e32;--water:#16394a;--r:32px}
+main.day{--glass:#fffffff0;--land:#e5e4de;--street:#c9c9c5;--road:#aeafa9;--green:#b4d8b8;--water:#93c8e9;--text:#162539;--line:#1428382a;--muted:#485a71;--accent:var(--ink)}
+main button{border:none;color:inherit;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;font:inherit;border-radius:16px}
+main button:hover{background:#839fbd35}main button:focus-visible{outline:3px solid var(--accent)}
+main svg.icon{width:26px;height:26px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9;flex-shrink:0}
+.glass{background:var(--glass);border:1px solid var(--line);box-shadow:0 7px 26px #0003,inset 0 1px #ffffff0d;border-radius:var(--r)}
+[data-style=glass] .glass,[data-style=glow] .glass{backdrop-filter:blur(14px)}
+[data-style=cyber] .glass{box-shadow:inset 0 0 20px #48ecff10,0 0 15px #48ecff18}
+[data-style=glow] #path,[data-style=cyber] #path{filter:drop-shadow(0 0 9px var(--accent))}
+#map{width:100%;height:100%;position:absolute;inset:0}
+.top,.row,.bar,.status,.side,.rail,.data,.player,.gauge{display:flex;align-items:center}
+.top{position:absolute;left:22px;right:22px;top:18px;height:69px;padding:0 20px;gap:19px}
+.clock{font-weight:700;font-size:31px;letter-spacing:-1px}
+.top button{height:46px;background:#8297ab21;width:213px;gap:13px;justify-content:flex-start;padding-left:16px}
+.data{flex:1;justify-content:space-evenly;gap:10px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.data span,.status{gap:9px;display:flex;align-items:center;white-space:nowrap}
+.data span{height:41px;padding:0 8px}
+.data svg{color:var(--accent)}.status{gap:14px}
+.side{position:absolute;left:22px;top:109px;bottom:145px;width:412px;padding:13px;gap:14px}
+.rail{width:57px;flex-direction:column;justify-content:center;gap:14px;height:100%}
+.rail button,.dock button,.zoom button{width:56px;height:56px}
+.rail button.active{color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.rail button:last-child{margin-top:auto}
+.side.compact{width:85px}.compact article{display:none}
+article{border-left:1px solid var(--line);flex:1;height:100%;padding:16px 10px 10px 20px;display:flex;flex-direction:column;min-width:0}
+small{color:var(--muted);font-size:16px}
+h2{font-size:28px;letter-spacing:-.6px;margin:6px 0 16px}
+.item{flex:1;display:grid;align-content:center;gap:13px;font-size:18px}
+.row{justify-content:space-between;gap:8px}.row b{white-space:nowrap}
+.progress{height:6px;border-radius:10px;background:#899bb32f;overflow:hidden}
+.progress div{height:100%;border-radius:10px;background:var(--accent)}
+.hint{font-size:15px;line-height:1.35;color:var(--muted);padding-top:15px}
+.dock,.zoom{display:grid;position:absolute;align-items:center;right:22px;padding:10px;gap:9px;bottom:145px}
+.dock button:nth-child(1){color:#34c48b}.dock button:nth-child(2){color:#ffae45}.dock button:nth-child(3){color:#61a6ff}.dock button:nth-child(4){color:#ff7098}
+.dock button{background:#8596aa1b}
+.zoom{right:118px;gap:2px;padding:5px}
+.bar{position:absolute;left:22px;right:22px;bottom:18px;height:104px;padding:15px 24px;gap:24px}
+.album{width:74px;height:74px;border-radius:13px;overflow:hidden;box-shadow:0 2px 10px #0003;flex-shrink:0}
+.track{width:295px;display:grid;gap:7px}.track b{font-size:22px}.track .progress{height:4px}
+.player{gap:12px}.player button{height:60px;width:60px}
+#play{background:var(--text);color:var(--land);border-radius:50%}
+.gauge{align-self:end;position:relative;width:205px;height:120px;margin-left:auto;justify-content:center;flex-direction:column;padding-top:18px}
+.gauge:before{content:"";position:absolute;inset:0;background:var(--glass);clip-path:ellipse(49% 95% at 50% 100%);border-radius:25px}
+.gauge svg{position:absolute;inset:0}
+.gauge b,.gauge small{z-index:1}.gauge b{font-size:61px;line-height:1;letter-spacing:-2px}
+.trip{width:243px;display:grid;gap:12px;font-size:19px}
+#turn{position:absolute;top:109px;left:466px;padding:15px 24px;display:flex;align-items:center;gap:19px}
+#turn .icon{width:42px;height:42px;color:var(--accent)}
+#turn b{font-size:27px;display:block;margin-bottom:4px}
+#turn[hidden]{display:none}#note{position:absolute;bottom:148px;left:50%;transform:translateX(-50%);padding:15px 22px;max-width:550px}
+#search{white-space:nowrap;width:175px;padding:0 10px;justify-content:center;gap:9px}
+.top{gap:14px}.data{gap:4px}
+[data-style=glass] .data span{border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:24px;padding:0 11px;background:color-mix(in srgb,currentColor 9%,transparent)}
+[data-style=glass]:not(.day) .data span:nth-child(1){color:#7ee7d9}
+[data-style=glass]:not(.day) .data span:nth-child(2){color:#ffd39b}
+[data-style=glass]:not(.day) .data span:nth-child(3){color:#9bccff}
+[data-style=glass] .data svg{color:inherit;width:22px}
+[data-style=glass] .data span{gap:6px;font-size:18px}
+[data-style=glass] .dock button:nth-child(-n+4){color:#fff;border-radius:50%}
+[data-style=glass] .dock button:nth-child(1){background:#078253}
+[data-style=glass] .dock button:nth-child(2){background:#b56908}
+[data-style=glass] .dock button:nth-child(3){background:#286cd4}
+[data-style=glass] .dock button:nth-child(4){background:#c22e69}
+[data-style=cyber] .gauge use,[data-style=sport] .gauge use{stroke-width:10}
+[data-style=cyber] h2,[data-style=sport] h2{font-size:24px;letter-spacing:.5px;text-transform:uppercase}
+[data-style=sport] .gauge b{font-style:italic}
+[data-style=sport] .bar{border-bottom-color:var(--accent)}
+[data-style=glow] .track .progress div{background:linear-gradient(90deg,#af78ff,var(--accent))}
+.wide .rail{gap:6px}.wide .dock{gap:5px}.wide #turn{left:32%}
+@media(max-width:730px){nav strong,footer span{width:100%}nav,footer{font-size:12px;gap:5px}button,select{padding:8px}}
+</style>
+<nav aria-label="Варианты оформления"><strong>STRADA / CUSTOM</strong>
+<button data-theme="glass">Стекло</button><button data-theme="cyber">Неон</button><button data-theme="nordic">Сканди</button><button data-theme="glow">Сияние</button><button data-theme="sport">Спорт</button>
+</nav>
+<div id="frame"><main id="screen">
+<svg id="map" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-label="Схематическая карта">
+<defs>
+<pattern id="blocks" width="168" height="121" patternUnits="userSpaceOnUse">
+<path d="M0 0H168V121H0Z M0 55H168 M60 0V121 M121 55V121" fill="none" stroke="var(--street)" stroke-width="5"/>
+<path d="M11 14H45V40H11Z M76 12H155V39H76Z M12 69H49V106H12Z M72 69H110V110H72Z" fill="var(--street)" opacity=".23"/>
+</pattern>
+<path id="roads" d="M-40 457L560 457Q615 457 670 423L938 264Q967 247 1046 240L1320 218 M230 -70L570 770 M940 -100L902 89Q891 146 920 187L1120 519L1210 790 M410 710L703 137L770 -20 M100 7L1100 620 M530 760L830 320L1060 -30 M-120 244L920 244 M360 570L1120 510L1320 490"/>
+</defs>
+<g id="cartography">
+<g transform="rotate(-16 620 330)"><rect x="-500" y="-500" width="2300" height="1800" fill="url(#blocks)"/>
+<path fill="var(--green)" d="M470 190h151v102H470zM986 68h155v97H986zM582 555h201v106H582zM657 69h120v82H657z"/></g>
+<path d="M-90 140 Q245 110 370 287T739 527T1120 691L1500 570" stroke="var(--water)" stroke-width="65" fill="none"/>
+<g fill="none" stroke-linejoin="round"><use href="#roads" stroke="var(--land)" stroke-width="20"/><use href="#roads" stroke="var(--road)" stroke-width="12"/>
+<path d="M628 555L632 505Q637 453 670 423L938 264Q967 247 1046 240L1310 218" stroke="var(--land)" stroke-width="17"/>
+<path id="path" d="M628 555L632 505Q637 453 670 423L938 264Q967 247 1046 240L1310 218" stroke="var(--accent)" stroke-width="9"/>
+</g>
+<g font-size="17" fill="var(--muted)" stroke="var(--land)" stroke-width="4" paint-order="stroke">
+<text x="660" y="225">ул. Абая</text><text transform="translate(738 362) rotate(-31)">проспект Аль-Фараби</text>
+<text transform="translate(984 252) rotate(59)">ул. Байтурсынова</text><text transform="translate(715 540) rotate(-5)">ул. Тәуелсіздік</text>
+<text transform="translate(1030 171) rotate(-16)">Городской парк</text><text x="540" y="369" transform="rotate(31 540 369)">ул. Гоголя</text>
+</g>
+<g transform="translate(792 351) rotate(59)">
+<circle r="43" fill="var(--accent)" opacity=".22"/><circle r="31" fill="var(--land)" stroke="var(--accent)" stroke-width="2"/>
+<path d="M0 -23L18 18L0 10L-18 18Z" fill="var(--accent)" stroke="white" stroke-width="3" stroke-linejoin="round"/>
+</g></g></svg>
+<header class="glass top"><span class="clock">14:28</span><button id="search">Поиск адреса</button><div class="data" id="sensors"></div><div class="status" id="status"></div></header>
+<section class="glass side" id="panel"><div class="rail" id="rail"></div><article id="content"></article></section>
+<div id="turn" class="glass"></div>
+<div class="dock glass" id="dock"></div><div class="zoom glass" id="zoom"></div>
+<div class="glass bar">
+<svg class="album" viewBox="0 0 74 74" aria-label="Обложка">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#182356"/><stop offset=".63" stop-color="#ec6878"/><stop offset="1" stop-color="#20183c"/></linearGradient></defs>
+<rect width="74" height="74" fill="url(#sky)"/><circle cx="36" cy="34" r="16" fill="#ffbc79"/>
+<path d="M0 25L24 38L34 42L49 39L74 22V74H0" fill="#121b38"/><path d="M0 71L36 41L74 71M0 55H74M0 62H74M0 70H74" stroke="#e767ac" fill="none" opacity=".8"/>
+</svg>
+<div class="track"><b id="song">Ночной маршрут</b><small>Демо · 1:42 / 3:15</small><div class="progress"><div style="width:52%"></div></div></div>
+<div class="player" id="player"></div>
+<div class="gauge">
+<svg viewBox="0 0 204 120"><path id="scale" d="M15 107A87 87 0 0 1 189 107" fill="none" stroke="var(--road)" stroke-width="7" stroke-linecap="round" pathLength="100"/><use href="#scale" style="--road:var(--accent)" stroke-dasharray="45 100"/></svg>
+<b>72</b><small>км/ч</small></div>
+<div class="trip"><div class="row"><small>До цели</small><b>7,4 км</b></div><div class="row"><small>Прибытие</small><b>14:42</b></div></div>
+</div>
+<div id="note" class="glass" hidden></div>
+</main></div>
+<footer><select id="resolution" aria-label="Размер экрана"><option>1280×720</option><option>1024×600</option><option>1280×480</option></select><button id="day">Включить день</button><button id="signal">Отключить OBD</button><button id="mode">Скрыть манёвр</button><span>Интерактивный эскиз · карта и показания условные</span></footer>
+<script>
+const $=id=>document.getElementById(id);
+const paths={
+ music:'M9 17V5l11-2v12 M9 17a3 3 0 1 1-3-3h3 M20 15a3 3 0 1 1-3-3h3',
+ wrench:'M15 3a6 6 0 0 0-6 8L3 17a3 3 0 0 0 4 4l6-6a6 6 0 0 0 8-7l-4 4-4-4 4-5Z',
+ cloud:'M6 19a5 5 0 1 1 0-10 7 7 0 0 1 13 3 4 4 0 1 1 0 7Z',
+ apps:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ rpm:'M3 18a10 10 0 1 1 18 0H3ZM12 14l5-6M11 14h2',
+ temp:'M10 13V5a2 2 0 0 1 4 0v8a5 5 0 1 1-4 0M12 9v8M18 5h3M18 9h2',
+ battery:'M2 6h20v14H2zM6 3h2M16 3h2M5 13h4M15 13h4M17 11v4',
+ fuel:'M3 21V4h10v17M1 21h14M3 11h10M13 13h3v4a2 2 0 1 0 4 0V8l-4-4',
+ search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6',
+ wifi:'M2 8q10-9 20 0M6 12q6-6 12 0M9 16q3-3 6 0M12 20h.1',
+ bt:'M6 6l12 12-6 4V2l6 4L6 18',nav:'M12 2L3 22l9-5 9 5Z',
+ radio:'M3 8h18v13H3ZM3 8l16-6M17 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0M6 12h2M6 16h2',
+ camera:'M2 7h5l2-3h6l2 3h5v13H2ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+ settings:'M3 6h8m4 0h6M3 12h3m4 0h11M3 18h11m4 0h3M11 4h4v4h-4ZM6 10h4v4H6ZM14 16h4v4h-4Z',
+ plus:'M4 12h16M12 4v16',minus:'M4 12h16',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',
+ turn:'M5 21V11q0-4 4-4h12M15 1l6 6-6 6',pause:'M8 5v14M16 5v14',
+ play:'M6 4l13 8-13 8Z',next:'M4 5l12 7-12 7ZM20 5v14',prev:'M20 5L8 12l12 7ZM4 5v14',
+ volume:'M3 9h4l6-5v16l-6-5H3ZM16 8q4 4 0 8M19 5q6 7 0 14'
+};
+const icon=k=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
+const btn=(k,title,action)=>{const b=document.createElement('button');b.title=title;b.setAttribute('aria-label',title);b.innerHTML=icon(k);b.onclick=action;return b};
+let page=1,connected=true,zoom=1,playing=true,song=0,timer;
+const songs=['Ночной маршрут','Утренний рейс','Мимо огней'];
+function note(s){clearTimeout(timer);$('note').hidden=false;$('note').textContent=s;timer=setTimeout(()=>$('note').hidden=true,2050)}
+function theme(name){
+ $('screen').dataset.style=name;
+ $('screen').style.setProperty('--ink',({glass:'#bb4c00',nordic:'#a95600',glow:'#00775b',cyber:'#00678b',sport:'#bd3026'})[name]);
+ document.querySelectorAll('[data-theme]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===name))
+}
+document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>theme(b.dataset.theme));
+theme('glass');
+const pages=['Музыка','Обслуживание','Погода','Избранное','Двигатель'];
+const sensors=[['temp','ОЖ','88 °C'],['fuel','Расход','8,2 л/100 км'],['battery','АКБ','14,1 В'],['rpm','Об/мин','2 140']];
+function render(){
+ $('sensors').innerHTML=sensors.map(([k,n,v])=>`<span>${icon(k)}${n} <b>${connected?v:'—'}</b></span>`).join('');
+ $('rail').replaceChildren();
+ ['music','wrench','cloud','apps','rpm'].forEach((k,i)=>{
+  const b=btn(k,pages[i],()=>{if(page===i)$('panel').classList.toggle('compact');else $('panel').classList.remove('compact');page=i;render()});
+  if(i===page)b.className='active';$('rail').append(b)
+ });
+ const compact=$('panel').classList.contains('compact');
+ $('rail').append(btn(compact?'right':'left',compact?'Развернуть':'Свернуть',()=>{$('panel').classList.toggle('compact');render()}));
+ const items=[
+ [['Сейчас',songs[song]],['Далее',songs[(song+1)%3]],['Источник','Bluetooth']],
+ [['Техосмотр','18 дней',22],['Страховка','24 дня',31],['Фильтр','1 200 км',45],['Масло','2 400 км',65]],
+ [['Сейчас','+22 °C'],['Вечером','+17 °C'],['Ветер','4 м/с']],
+ [['Дом','7,4 км'],['Работа','3,2 км'],['АЗС','1,1 км']],
+ sensors.map(([,n,v])=>[n,connected?v:'—'])
+ ][page];
+ $('content').innerHTML=`<small>${['Плеер','Мой автомобиль','Костанай','Мои места',connected?'OBD · подключён':'OBD · нет связи'][page]}</small><h2>${pages[page]}</h2>`+
+ items.map(([label,value,p])=>`<div class="item"><div class="row">${label}<b>${value}</b></div>${p?`<div class="progress"><div style="width:${p}%;background:${p<30?'#fb9352':p<50?'#e7bd5d':'#43ba97'}"></div></div>`:''}</div>`).join('')+
+ (page===1?'<div class="hint">Полосы показывают остаток до срока обслуживания.</div>':'');
+ $('song').textContent=songs[song];$('play').innerHTML=icon(playing?'pause':'play');
+ $('play').setAttribute('aria-label',playing?'Пауза':'Играть');$('play').title=$('play').getAttribute('aria-label')
+}
+$('status').innerHTML=icon('cloud')+'<b>+22°</b>'+icon('wifi')+icon('bt');
+$('search').innerHTML=icon('search')+'Поиск адреса';$('search').onclick=()=>note('Здесь откроется поиск StradaOS');
+$('turn').innerHTML=icon('turn')+'<div><b>350 м</b><small>ул. Байтурсынова</small></div>';
+for(const [k,t] of [['nav','Навигация'],['radio','Радио'],['bt','Bluetooth'],['camera','Камера'],['apps','Приложения'],['settings','Настройки']])
+ $('dock').append(btn(k,t,()=>note(t+' · пример ярлыка')));
+for(const [k,t,d] of [['plus','Приблизить',.2],['minus','Отдалить',-.2],['nav','Вернуть масштаб',0]])
+ $('zoom').append(btn(k,t,()=>{zoom=d?Math.max(.85,Math.min(1.8,zoom+d)):1;$('cartography').setAttribute('transform',`translate(792 351) scale(${zoom}) translate(-792 -351)`)}));
+const play=btn('pause','Пауза',()=>{playing=!playing;render()});play.id='play';
+$('player').append(btn('prev','Назад',()=>{song=(song+2)%3;render()}),play,btn('next','Далее',()=>{song=(song+1)%3;render()}),btn('volume','Громкость',()=>note('Громкость · 65%')));
+$('day').onclick=()=>{$('day').textContent=$('screen').classList.toggle('day')?'Включить ночь':'Включить день'};
+$('signal').onclick=()=>{connected=!connected;$('signal').textContent=connected?'Отключить OBD':'Подключить OBD';render()};
+$('mode').onclick=()=>{$('turn').hidden=!$('turn').hidden;$('mode').textContent=$('turn').hidden?'Показать манёвр':'Скрыть манёвр'};
+function fit(){
+ const [w,h]=$('resolution').value.split('×').map(Number);
+ const height=Math.max(660,1280*h/w);
+ const width=height*w/h;
+ const ratio=$('frame').clientWidth/width;
+ $('frame').style.height=height*ratio+'px';
+ Object.assign($('screen').style,{width:width+'px',height:height+'px',transform:`scale(${ratio})`});
+ $('screen').classList.toggle('wide',width>1500)
+}
+$('resolution').onchange=fit;window.onresize=fit;fit();render();
+</script>
+</html>
