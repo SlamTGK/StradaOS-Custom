@@ -1,20 +1,19 @@
-# Сборка оригинала на Windows
+# Локальная сборка на Windows
 
-Цель — получить контрольную сборку до внесения изменений. Нужны Git, JDK 17 и Android SDK с платформой 35. Укажите расположение SDK через `ANDROID_HOME` или локальный файл `upstream/local.properties`.
+Нужны Git, JDK 17 и Android SDK (платформа 35 и Build Tools 35.0.0). Скрипт ищет инструменты в `%LOCALAPPDATA%\StradaOS-Custom\jdk` и `%LOCALAPPDATA%\StradaOS-Custom\sdk`, затем использует `JAVA_HOME` и `ANDROID_HOME`. Параметры `-JavaHome` и `-SdkRoot` позволяют явно указать пути.
 
-В PowerShell из корня этого репозитория, если каталог `upstream` ещё не создан:
-
-```powershell
-git clone --depth 1 --single-branch --branch v2.56.0 https://github.com/lordnordic-debug/StradaOS.git upstream
-cd upstream
-git rev-parse HEAD
-```
-
-Проверьте, что получен коммит `4c72de3c06c2506d43eb3d1d66d62e73da98acf0`. При расхождении остановитесь и проверьте источник. Из каталога `upstream`:
+В PowerShell из корня `StradaOS-Custom`:
 
 ```powershell
-.\gradlew.bat :app:assembleDebug
-Get-ChildItem .\app\build\outputs\apk\debug\*.apk
+.\scripts\build.ps1 -Variant Original
+.\scripts\build.ps1 -Variant Custom
 ```
 
-Это отладочный вариант оригинала с суффиксом `.debug`. Он может конфликтовать с установленной тестовой версией StradaOS Prueba. Для первой проверки используйте эмулятор. Инструкция основана на [требованиях проекта](https://github.com/lordnordic-debug/StradaOS/blob/v2.56.0/CONTRIBUTING.md); локальная сборка пока не проверена.
+Скрипт сверяет, что тег `v2.56.0` указывает на `4c72de3c06c2506d43eb3d1d66d62e73da98acf0`. Он экспортирует чистые исходники во временный каталог и применяет патчи только для Custom. Локальный `upstream/` используется как кэш Git; незакоммиченные изменения в нём не входят в сборку. APK появляются в `out\v2.56.0\Original\` и `out\v2.56.0\Custom\`.
+
+| Вариант | Пакет | Назначение |
+| --- | --- | --- |
+| Original | `com.stradaos.launcher.debug` | Контрольная сборка. Может конфликтовать с официальной тестовой версией StradaOS Prueba. |
+| Custom | `com.stradaos.launcher.custom.preview` | Отдельная тестовая сборка с обычной отладочной подписью и отключённой проверкой официальных обновлений. |
+
+Для варианта Custom ещё не настроен выпуск с постоянной подписью. Первую проверку выполняйте на эмуляторе.

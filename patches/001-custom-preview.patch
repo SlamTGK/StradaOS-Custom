@@ -1,0 +1,59 @@
+diff --git a/app/build.gradle b/app/build.gradle
+--- a/app/build.gradle
++++ b/app/build.gradle
+@@ -11,5 +11,9 @@
+ // Play pide targetSdk 36 y la librería de cobro de Google (minSdk 23); las pantallas Android 4.x siguen con la versión de GitHub.
+ def play = project.hasProperty('play')
++def customPreview = project.hasProperty('customPreview')
++if (customPreview && play) {
++    throw new GradleException('StradaOS Custom Preview se compila sin -Pplay')
++}
+ 
+ // 2.51: llave de la prueba de temas con anuncio. Sale de la contraseña de la llave de publicación con HMAC (la misma
+ // cuenta que hace worker.yml para el servicio de Cloudflare), así no se escribe en ningún archivo del repositorio.
+@@ -64,8 +69,9 @@
+         // con la misma llave que la normal para que cada prueba nueva se instale encima de la anterior.
+         debug {
+-            applicationIdSuffix '.debug'
+-            versionNameSuffix '-prueba'
+-            manifestPlaceholders = [appLabel: play ? 'StradaOS Play Prueba' : 'StradaOS Prueba']
+-            if (ksPath) signingConfig signingConfigs.release
++            applicationIdSuffix customPreview ? '.custom.preview' : '.debug'
++            versionNameSuffix customPreview ? '-Custom.1-preview' : '-prueba'
++            manifestPlaceholders = [appLabel: customPreview ? 'StradaOS Custom Preview'
++                : (play ? 'StradaOS Play Prueba' : 'StradaOS Prueba')]
++            if (ksPath && !customPreview) signingConfig signingConfigs.release
+         }
+     }
+diff --git a/app/src/main/java/com/stradaos/launcher/Main.java b/app/src/main/java/com/stradaos/launcher/Main.java
+--- a/app/src/main/java/com/stradaos/launcher/Main.java
++++ b/app/src/main/java/com/stradaos/launcher/Main.java
+@@ -19270,6 +19270,8 @@
+             new Runnable() { public void run() { showGuardLog(); } });
+ 
+         LinearLayout u = section(body, "Actualizaciones");
+-        if (Canal.PLAY) {   // las actualizaciones las entrega Google Play
++        if (isCustomPreview()) {
++            row(u, "Canal de actualizaciones", null, "StradaOS Custom Preview", null);
++        } else if (Canal.PLAY) {   // las actualizaciones las entrega Google Play
+             row(u, "Instalado desde Google Play", "Las actualizaciones llegan por esa app", null, null);
+             row(u, "Canal de actualizaciones", null, "Google Play", null);
+@@ -19320,6 +19322,10 @@
+     // ───────────────────────── actualizaciones, estrella y donaciones ─────────────────────────
+ 
+     private boolean updBusy, promptShown;
+ 
++    private boolean isCustomPreview() {
++        return "com.stradaos.launcher.custom.preview".equals(getPackageName());
++    }
++
+     /** Al volver al inicio: busca versión nueva (1 vez al día) o, si toca, el recuadro «¿Te gusta StradaOS?». */
+     private void autoChecks() {
+@@ -19331,6 +19337,7 @@
+         long now = System.currentTimeMillis();
+         boolean auto = prefs.getBoolean("auto_update", !Updates.fromFdroid(this));
+         if (getPackageName().endsWith(".debug")) auto = false;   // la versión de prueba no ofrece actualizar a la normal
++        if (isCustomPreview()) auto = false;
+         if (Canal.PLAY) auto = false;                            // en Play actualiza la tienda
+         if (auto && now - prefs.getLong("upd_last", 0) > 20L * 3600 * 1000) { checkUpdates(false); return; }
+         // recuadro tipo SimpMusic: tras 5 días de uso y 15 aperturas, y luego cada 45 días si eligió «Más tarde»
