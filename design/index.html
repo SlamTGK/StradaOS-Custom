@@ -11,47 +11,42 @@ nav strong{margin-right:auto;letter-spacing:.06em}
 button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid #364052;background:#16202e;border-radius:10px;padding:10px 14px}
 button:hover,select:hover{background:#28394b}
 nav button[aria-pressed=true]{background:#d8e8f5;color:#09111c}
-footer{font-size:14px;color:#aebcd0}footer span{margin-left:auto}
+footer{font-size:14px;color:#aebcd0}footer label{display:flex;align-items:center;gap:7px}footer input{accent-color:#a6c0d9}
+output{width:72px;font-variant-numeric:tabular-nums}footer small{width:100%;font-size:13px}
 #frame{overflow:hidden;width:min(96vw,1440px);position:relative;border-radius:16px;box-shadow:0 15px 60px #0009;outline:1px solid #ffffff29}
-main{position:absolute;inset:0;transform-origin:0 0;width:1280px;height:720px;--accent:#ffb366;--glass:#1c2939ef;--line:#ffffff25;--muted:#b6c3d2;--land:#172332;--street:#39495a;--road:#667381;--green:#193a39;--water:#103f56;--r:24px;--text:#f7fafc;color:var(--text);background:var(--land);font:500 19px Arial,sans-serif;font-variant-numeric:tabular-nums}
-main[data-style=glow]{--accent:#63f9c3;--glass:#202947e8;--land:#151b38;--street:#293963;--road:#516692;--green:#143544;--water:#122d56;--line:#a4b2ff55;--r:29px}
-main[data-style=cyber]{--accent:#47edff;--glass:#071a25ee;--land:#091620;--street:#173a4b;--road:#29637c;--green:#0b2929;--water:#06243c;--line:#49e0ff77;--r:12px}
-main[data-style=sport]{--accent:#ff604c;--glass:#17181cf5;--land:#17181b;--street:#323337;--road:#57595f;--green:#232d29;--water:#1a2a35;--line:#ffffff2b;--r:16px}
-main[data-style=glass]{--accent:#ffa442;--glass:#252c34c9;--land:#20242c;--street:#404653;--road:#76716c;--green:#263e32;--water:#16394a;--r:32px}
-main.day{--glass:#fffffff0;--land:#e5e4de;--street:#c9c9c5;--road:#aeafa9;--green:#b4d8b8;--water:#93c8e9;--text:#162539;--line:#1428382a;--muted:#485a71;--accent:var(--ink)}
+main{position:absolute;inset:0;transform-origin:0 0;width:1280px;height:720px;--accent:#ffb366;--surface:#1c2939;--line:#ffffff25;--muted:#b6c3d2;--land:#172332;--street:#39495a;--road:#667381;--green:#193a39;--water:#103f56;--r:24px;--text:#f7fafc;color:var(--text);background:var(--land);font:500 19px Arial,sans-serif;font-variant-numeric:tabular-nums}
+main[data-style=glow]{--accent:#78d7b5;--surface:#202947;--land:#151b38;--street:#293963;--road:#516692;--green:#143544;--water:#122d56;--line:#a4b2ff55;--r:29px}
+main[data-style=cyber]{--accent:#71ccdd;--surface:#071a25;--land:#091620;--street:#173a4b;--road:#29637c;--green:#0b2929;--water:#06243c;--line:#49e0ff77;--r:12px}
+main[data-style=sport]{--accent:#f6876c;--surface:#17181c;--land:#17181b;--street:#323337;--road:#57595f;--green:#232d29;--water:#1a2a35;--line:#ffffff2b;--r:16px}
+main[data-style=graphite]{--accent:#ffb96a;--surface:#242a32;--land:#20242c;--street:#404653;--road:#76716c;--green:#263e32;--water:#16394a;--r:28px}
+main.day{--surface:#fff;--land:#e5e4de;--street:#c9c9c5;--road:#aeafa9;--green:#b4d8b8;--water:#93c8e9;--text:#162539;--line:#1428382a;--muted:#485a71;--accent:var(--ink)}
 main button{border:none;color:inherit;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;font:inherit;border-radius:16px}
 main button:hover{background:#839fbd35}main button:focus-visible{outline:3px solid var(--accent)}
 main svg.icon{width:26px;height:26px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9;flex-shrink:0}
-.glass{background:var(--glass);border:1px solid var(--line);box-shadow:0 7px 26px #0003,inset 0 1px #ffffff0d;border-radius:var(--r)}
-[data-style=glass] .glass,[data-style=glow] .glass{backdrop-filter:blur(14px)}
-[data-style=cyber] .glass{box-shadow:inset 0 0 20px #48ecff10,0 0 15px #48ecff18}
-[data-style=glow] #path,[data-style=cyber] #path{filter:drop-shadow(0 0 9px var(--accent))}
+.surface{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
 #map{width:100%;height:100%;position:absolute;inset:0}
-.top,.row,.bar,.status,.side,.rail,.data,.player,.gauge{display:flex;align-items:center}
+.top,.row,.bar,.status,.data,.player,.gauge{display:flex;align-items:center}
 .top{position:absolute;left:22px;right:22px;top:18px;height:69px;padding:0 20px;gap:19px}
 .clock{font-weight:700;font-size:31px;letter-spacing:-1px}
 .top button{height:46px;background:#8297ab21;width:213px;gap:13px;justify-content:flex-start;padding-left:16px}
 .data{flex:1;justify-content:space-evenly;gap:10px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
-.data span,.status{gap:9px;display:flex;align-items:center;white-space:nowrap}
-.data span{height:41px;padding:0 8px}
-.data svg{color:var(--accent)}.status{gap:14px}
-.side{position:absolute;left:22px;top:109px;bottom:145px;width:412px;padding:13px;gap:14px}
-.rail{width:57px;flex-direction:column;justify-content:center;gap:14px;height:100%}
-.rail button,.dock button,.zoom button{width:56px;height:56px}
-.rail button.active{color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
-.rail button:last-child{margin-top:auto}
-.side.compact{width:85px}.compact article{display:none}
-article{border-left:1px solid var(--line);flex:1;height:100%;padding:16px 10px 10px 20px;display:flex;flex-direction:column;min-width:0}
+.data button,.status{display:flex;align-items:center;white-space:nowrap}
+.data button,#weather{width:auto;height:48px;padding:0 11px;gap:8px;font-size:18px}
+.data svg{color:var(--accent)}.status{gap:12px}
+.dock button,.zoom button{width:56px;height:56px}
+main [hidden]{display:none!important}
+#panel{position:absolute;bottom:145px;left:22px;width:204px;padding:10px}
+#panel button{display:grid;text-align:left;justify-content:start;padding:9px 12px;gap:5px;width:100%}
+#panel b{font-size:24px}#panel .row{padding:0 6px 5px 12px;border-bottom:1px solid var(--line)}
+#panel .row button{width:40px;height:40px;display:flex;justify-content:center}
 small{color:var(--muted);font-size:16px}
 h2{font-size:28px;letter-spacing:-.6px;margin:6px 0 16px}
-.item{flex:1;display:grid;align-content:center;gap:13px;font-size:18px}
 .row{justify-content:space-between;gap:8px}.row b{white-space:nowrap}
 .progress{height:6px;border-radius:10px;background:#899bb32f;overflow:hidden}
-.progress div{height:100%;border-radius:10px;background:var(--accent)}
-.hint{font-size:15px;line-height:1.35;color:var(--muted);padding-top:15px}
+.progress div{height:100%;border-radius:10px;background:var(--tone)}
 .dock,.zoom{display:grid;position:absolute;align-items:center;right:22px;padding:10px;gap:9px;bottom:145px}
-.dock button:nth-child(1){color:#34c48b}.dock button:nth-child(2){color:#ffae45}.dock button:nth-child(3){color:#61a6ff}.dock button:nth-child(4){color:#ff7098}
-.dock button{background:#8596aa1b}
+.dock button{background:#8596aa1b;border-radius:50%;user-select:none;touch-action:manipulation}
+.dock button:hover{outline:2px solid var(--muted)}
 .zoom{right:118px;gap:2px;padding:5px}
 .bar{position:absolute;left:22px;right:22px;bottom:18px;height:104px;padding:15px 24px;gap:24px}
 .album{width:74px;height:74px;border-radius:13px;overflow:hidden;box-shadow:0 2px 10px #0003;flex-shrink:0}
@@ -59,37 +54,58 @@ h2{font-size:28px;letter-spacing:-.6px;margin:6px 0 16px}
 .player{gap:12px}.player button{height:60px;width:60px}
 #play{background:var(--text);color:var(--land);border-radius:50%}
 .gauge{align-self:end;position:relative;width:205px;height:120px;margin-left:auto;justify-content:center;flex-direction:column;padding-top:18px}
-.gauge:before{content:"";position:absolute;inset:0;background:var(--glass);clip-path:ellipse(49% 95% at 50% 100%);border-radius:25px}
+.gauge:before{content:"";position:absolute;inset:0;background:var(--surface);clip-path:ellipse(49% 95% at 50% 100%);border-radius:25px}
 .gauge svg{position:absolute;inset:0}
 .gauge b,.gauge small{z-index:1}.gauge b{font-size:61px;line-height:1;letter-spacing:-2px}
 .trip{width:243px;display:grid;gap:12px;font-size:19px}
-#turn{position:absolute;top:109px;left:466px;padding:15px 24px;display:flex;align-items:center;gap:19px}
+#turn{position:absolute;top:109px;left:22px;padding:15px 24px;display:flex;align-items:center;gap:19px}
 #turn .icon{width:42px;height:42px;color:var(--accent)}
 #turn b{font-size:27px;display:block;margin-bottom:4px}
 #turn[hidden]{display:none}#note{position:absolute;bottom:148px;left:50%;transform:translateX(-50%);padding:15px 22px;max-width:550px}
 #search{white-space:nowrap;width:175px;padding:0 10px;justify-content:center;gap:9px}
 .top{gap:14px}.data{gap:4px}
-[data-style=glass] .data span{border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:24px;padding:0 11px;background:color-mix(in srgb,currentColor 9%,transparent)}
-[data-style=glass]:not(.day) .data span:nth-child(1){color:#7ee7d9}
-[data-style=glass]:not(.day) .data span:nth-child(2){color:#ffd39b}
-[data-style=glass]:not(.day) .data span:nth-child(3){color:#9bccff}
-[data-style=glass] .data svg{color:inherit;width:22px}
-[data-style=glass] .data span{gap:6px;font-size:18px}
-[data-style=glass] .dock button:nth-child(-n+4){color:#fff;border-radius:50%}
-[data-style=glass] .dock button:nth-child(1){background:#078253}
-[data-style=glass] .dock button:nth-child(2){background:#b56908}
-[data-style=glass] .dock button:nth-child(3){background:#286cd4}
-[data-style=glass] .dock button:nth-child(4){background:#c22e69}
-[data-style=cyber] .gauge use,[data-style=sport] .gauge use{stroke-width:10}
+.data button{border-radius:24px;font-size:17px;gap:6px}
+.data svg{width:22px}
+.data button:nth-child(1) svg{color:#56b6a7}.data button:nth-child(3) svg{color:#739ece}
+.bar{border-bottom:3px solid var(--tone);gap:16px}
+#play{background:var(--tone);color:var(--land)}
+#media{gap:20px;text-align:left;user-select:none;touch-action:pan-y}
+#media .track{width:261px}
+.track b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#speedArc{stroke:var(--tone)}
+.gauge[data-kind=line]{height:78px;width:295px;display:grid;grid-template-columns:78px 1fr;grid-template-rows:55px 23px;padding:0;align-self:center;gap:0 16px;text-align:center}
+.gauge[data-kind=line]:before,.gauge[data-kind=line] svg,.gauge:not([data-kind=line]) #strip{display:none}
+.gauge[data-kind=line] b{font-size:48px}
+#strip{grid-column:2;grid-row:1/3;text-align:left;font-size:15px;line-height:2}
+#strip div{height:22px;background:repeating-linear-gradient(90deg,transparent 0 5px,var(--surface) 5px 9px),linear-gradient(90deg,var(--tone) var(--fill),var(--line) var(--fill))}
+#strip small{display:block;margin-top:3px}
+.trip{width:198px;margin-left:8px}
+#shade{position:absolute;inset:0;background:#03091680;display:grid;place-items:center}
+#box{width:565px;padding:24px;max-height:94%;overflow:auto}
+#box button{background:#8198b826;padding:13px 15px;gap:10px}
+#box .row{padding:9px 0}#box h2{margin:0}
+#choices,.hours{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+.hours{grid-template-columns:repeat(5,1fr);text-align:center;margin:17px 0 20px}
+.hours div{background:#8095b520;padding:13px 0;display:grid;justify-items:center;gap:10px;border-radius:12px}
+#box button.chosen{outline:2px solid var(--accent)}
+#box p{color:var(--muted);line-height:1.45}
+#box label{display:block;padding:12px 0}
+#box input{accent-color:var(--accent);width:20px;height:20px;vertical-align:middle}
+.bar{transition:border-bottom-color .35s}
+#speedArc{transition:stroke .35s}
+#play{transition:background-color .35s}
+[data-style=cyber] #speedArc,[data-style=sport] #speedArc{stroke-width:10}
+.wide #panel button{padding:5px 12px}
+#panel .row button{padding:0}
+#media .track{grid-template-columns:minmax(0,1fr)}
+#media .progress span{transition:background-color .35s}
 [data-style=cyber] h2,[data-style=sport] h2{font-size:24px;letter-spacing:.5px;text-transform:uppercase}
 [data-style=sport] .gauge b{font-style:italic}
-[data-style=sport] .bar{border-bottom-color:var(--accent)}
-[data-style=glow] .track .progress div{background:linear-gradient(90deg,#af78ff,var(--accent))}
-.wide .rail{gap:6px}.wide .dock{gap:5px}.wide #turn{left:32%}
+.wide .dock{gap:5px}
 @media(max-width:730px){nav strong,footer span{width:100%}nav,footer{font-size:12px;gap:5px}button,select{padding:8px}}
 </style>
 <nav aria-label="Варианты оформления"><strong>STRADA / CUSTOM</strong>
-<button data-theme="glass">Стекло</button><button data-theme="cyber">Неон</button><button data-theme="nordic">Сканди</button><button data-theme="glow">Сияние</button><button data-theme="sport">Спорт</button>
+<button data-theme="graphite">Графит</button><button data-theme="cyber">Техно</button><button data-theme="nordic">Сканди</button><button data-theme="glow">Сияние</button><button data-theme="sport">Спорт</button>
 </nav>
 <div id="frame"><main id="screen">
 <svg id="map" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-label="Схематическая карта">
@@ -117,26 +133,29 @@ h2{font-size:28px;letter-spacing:-.6px;margin:6px 0 16px}
 <circle r="43" fill="var(--accent)" opacity=".22"/><circle r="31" fill="var(--land)" stroke="var(--accent)" stroke-width="2"/>
 <path d="M0 -23L18 18L0 10L-18 18Z" fill="var(--accent)" stroke="white" stroke-width="3" stroke-linejoin="round"/>
 </g></g></svg>
-<header class="glass top"><span class="clock">14:28</span><button id="search">Поиск адреса</button><div class="data" id="sensors"></div><div class="status" id="status"></div></header>
-<section class="glass side" id="panel"><div class="rail" id="rail"></div><article id="content"></article></section>
-<div id="turn" class="glass"></div>
-<div class="dock glass" id="dock"></div><div class="zoom glass" id="zoom"></div>
-<div class="glass bar">
+<header class="surface top"><span class="clock">14:28</span><button id="search">Поиск адреса</button><div class="data" id="sensors"></div><div class="status" id="status"></div></header>
+<section class="surface" id="panel" hidden></section>
+<div id="turn" class="surface"></div>
+<div class="dock surface" id="dock"></div><div class="zoom surface" id="zoom"></div>
+<div class="surface bar">
+<button id="media" aria-label="Открыть плеер">
 <svg class="album" viewBox="0 0 74 74" aria-label="Обложка">
 <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#182356"/><stop offset=".63" stop-color="#ec6878"/><stop offset="1" stop-color="#20183c"/></linearGradient></defs>
 <rect width="74" height="74" fill="url(#sky)"/><circle cx="36" cy="34" r="16" fill="#ffbc79"/>
 <path d="M0 25L24 38L34 42L49 39L74 22V74H0" fill="#121b38"/><path d="M0 71L36 41L74 71M0 55H74M0 62H74M0 70H74" stroke="#e767ac" fill="none" opacity=".8"/>
 </svg>
-<div class="track"><b id="song">Ночной маршрут</b><small>Демо · 1:42 / 3:15</small><div class="progress"><div style="width:52%"></div></div></div>
+<span class="track"><b id="song">Ночной маршрут</b><small id="artist"></small><span class="progress"><span style="display:block;background:var(--tone);height:100%;width:52%"></span></span></span>
+</button>
 <div class="player" id="player"></div>
-<div class="gauge">
-<svg viewBox="0 0 204 120"><path id="scale" d="M15 107A87 87 0 0 1 189 107" fill="none" stroke="var(--road)" stroke-width="7" stroke-linecap="round" pathLength="100"/><use href="#scale" style="--road:var(--accent)" stroke-dasharray="45 100"/></svg>
-<b>72</b><small>км/ч</small></div>
+<button class="gauge" id="gauge" aria-label="Вид спидометра">
+<svg viewBox="0 0 204 120"><path id="scale" d="M15 107A87 87 0 0 1 189 107" fill="none" stroke="var(--road)" stroke-width="7" stroke-linecap="round" pathLength="100"/><path id="speedArc" d="M15 107A87 87 0 0 1 189 107" fill="none" stroke-width="7" stroke-linecap="round" pathLength="100"/></svg>
+<b id="value">72</b><small id="unit">км/ч</small><span id="strip"></span></button>
 <div class="trip"><div class="row"><small>До цели</small><b>7,4 км</b></div><div class="row"><small>Прибытие</small><b>14:42</b></div></div>
 </div>
-<div id="note" class="glass" hidden></div>
+<div id="note" class="surface" hidden></div>
+<div id="shade" hidden><section class="surface" id="box" role="dialog" aria-modal="true" aria-labelledby="caption"></section></div>
 </main></div>
-<footer><select id="resolution" aria-label="Размер экрана"><option>1280×720</option><option>1024×600</option><option>1280×480</option></select><button id="day">Включить день</button><button id="signal">Отключить OBD</button><button id="mode">Скрыть манёвр</button><span>Интерактивный эскиз · карта и показания условные</span></footer>
+<footer><label>Скорость <input id="speed" type="range" min="0" max="160" value="52"><output id="readout"></output></label><select id="resolution" aria-label="Размер экрана"><option>1280×720</option><option>1024×600</option><option>1280×480</option></select><button id="day">Включить день</button><button id="signal">Отключить OBD</button><button id="idle">Без трека</button><button id="mode">Скрыть манёвр</button><button id="setup">Настройки темы</button><small>Демо · Нажмите погоду или прибор. Смахните обложку для смены трека, удерживайте цветной ярлык для замены.</small></footer>
 <script>
 const $=id=>document.getElementById(id);
 const paths={
@@ -161,50 +180,135 @@ const paths={
 };
 const icon=k=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
 const btn=(k,title,action)=>{const b=document.createElement('button');b.title=title;b.setAttribute('aria-label',title);b.innerHTML=icon(k);b.onclick=action;return b};
-let page=1,connected=true,zoom=1,playing=true,song=0,timer;
+let connected=true,zoom=1,playing=true,song=0,timer,empty=false,dynamic=true,kind='combined';
 const songs=['Ночной маршрут','Утренний рейс','Мимо огней'];
 function note(s){clearTimeout(timer);$('note').hidden=false;$('note').textContent=s;timer=setTimeout(()=>$('note').hidden=true,2050)}
 function theme(name){
  $('screen').dataset.style=name;
- $('screen').style.setProperty('--ink',({glass:'#bb4c00',nordic:'#a95600',glow:'#00775b',cyber:'#00678b',sport:'#bd3026'})[name]);
+ $('screen').style.setProperty('--ink',({graphite:'#bb4c00',nordic:'#a95600',glow:'#00775b',cyber:'#00678b',sport:'#bd3026'})[name]);
  document.querySelectorAll('[data-theme]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===name))
 }
 document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>theme(b.dataset.theme));
-theme('glass');
-const pages=['Музыка','Обслуживание','Погода','Избранное','Двигатель'];
-const sensors=[['temp','ОЖ','88 °C'],['fuel','Расход','8,2 л/100 км'],['battery','АКБ','14,1 В'],['rpm','Об/мин','2 140']];
+theme('graphite');
+function closeBox(){$('shade').hidden=true}
+function dialog(title,html){
+ $('box').innerHTML=`<div class="row"><h2 id="caption">${title}</h2><button id="close">Закрыть</button></div>${html}`;
+ $('shade').hidden=false;$('close').onclick=closeBox;$('box').scrollTop=0
+}
+$('shade').onclick=e=>{if(e.target===$('shade'))closeBox()};
+document.onkeydown=e=>{if(e.key==='Escape')closeBox()};
+function choose(title,labels,current,apply){
+ dialog(title,'<div id="choices"></div>');
+ labels.forEach((text,i)=>{
+  const b=document.createElement('button');b.textContent=text;
+  if(i===current)b.className='chosen';
+  b.onclick=()=>{closeBox();apply(i)};$('choices').append(b)
+ })
+}
+function gestures(b,hold,swipe){
+ let start,timeout,handled;
+ b.oncontextmenu=e=>e.preventDefault();
+ b.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  b.setPointerCapture(e.pointerId);start=e;handled=false;
+  timeout=setTimeout(()=>{handled=true;hold()},600)
+ };
+ b.onpointermove=e=>{
+  if(start&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)>10)clearTimeout(timeout)
+ };
+ b.onpointercancel=()=>{clearTimeout(timeout);start=null};
+ b.onpointerup=e=>{
+  clearTimeout(timeout);if(!start)return;
+  const dx=e.clientX-start.clientX,dy=e.clientY-start.clientY;start=null;
+  if(handled||Math.hypot(dx,dy)<12)return;
+  handled=true;
+  if(swipe&&Math.abs(dx)>=60*$('frame').clientWidth/$('screen').offsetWidth&&Math.abs(dx)>=2*Math.abs(dy))swipe(dx<0?1:-1)
+ };
+ b.addEventListener('click',e=>{if(handled&&e.detail)e.stopImmediatePropagation()},true)
+}
+const rpm=2140;
+const sensors=[['temp','ОЖ','88 °C'],['fuel','Расход','8,2 л/100 км'],['battery','АКБ','14,1 В'],['rpm','Об/мин',rpm],['rpm','Нагрузка','24 %'],['temp','Впуск','32 °C'],['rpm','Дроссель','19 %'],['nav','Скорость','52 км/ч']];
+const slots=[0,1,2,3,4,5,6];
+function swap(list,i,value){
+ const j=list.indexOf(value);
+ if(j>=0)list[j]=list[i];
+ list[i]=value
+}
+function instruments(){
+ const speed=Number($('speed').value);
+ $('value').textContent=speed;$('readout').textContent=speed+' км/ч';
+ const tones=$('screen').classList.contains('day')?['#916914','#327459','#985b2a','#a24949']:['#d5ba78','#87c3a5','#d5a078','#d48b88'];
+ $('screen').style.setProperty('--tone',dynamic?tones[speed<40?0:speed<=60?1:speed<70?2:3]:'var(--accent)');
+ $('gauge').dataset.kind=kind;
+ const dual=kind==='combined';
+ $('unit').textContent=dual?'км/ч · '+(connected?rpm:'—')+' об/мин':'км/ч';
+ $('unit').style.fontSize=dual?'14px':'16px';
+ const fill=connected?rpm/7000*100:0;
+ $('speedArc').setAttribute('stroke-dasharray',`${dual?fill:speed/1.6} 101`);
+ $('speedArc').style.opacity=(dual?fill:speed)?1:0;
+ $('strip').innerHTML=`<div style="--fill:${fill}%"></div><small>${connected?rpm:'—'} об/мин</small>`;
+}
+const kinds=['line','arc','combined'];
+$('gauge').onclick=()=>choose('Вид спидометра',['Линейный · обороты','Дуга · скорость','Дуга · обороты'],kinds.indexOf(kind),i=>{kind=kinds[i];instruments()});
+$('setup').onclick=()=>{
+ dialog('Настройки темы',`<label><input id="color" type="checkbox" ${dynamic?'checked':''}> Цвет по скорости</label>
+ <label><input id="extra" type="checkbox" ${$('panel').hidden?'':'checked'}> Дополнительные датчики слева</label>
+ <button id="pick">Вид спидометра</button><p>Для замены нажмите на датчик или удерживайте цветной ярлык. Изменения действуют до перезагрузки макета.</p>`);
+ $('color').onchange=e=>{dynamic=e.target.checked;instruments()};
+ $('extra').onchange=e=>{$('panel').hidden=!e.target.checked};
+ $('pick').onclick=$('gauge').onclick
+};
 function render(){
- $('sensors').innerHTML=sensors.map(([k,n,v])=>`<span>${icon(k)}${n} <b>${connected?v:'—'}</b></span>`).join('');
- $('rail').replaceChildren();
- ['music','wrench','cloud','apps','rpm'].forEach((k,i)=>{
-  const b=btn(k,pages[i],()=>{if(page===i)$('panel').classList.toggle('compact');else $('panel').classList.remove('compact');page=i;render()});
-  if(i===page)b.className='active';$('rail').append(b)
+ instruments();
+ $('sensors').replaceChildren();
+ $('panel').innerHTML=`<div class="row"><small>OBD · ${connected?'демо':'нет связи'}</small><button aria-label="Скрыть">${icon('left')}</button></div>`;
+ $('panel').querySelector('button').onclick=()=>$('panel').hidden=true;
+ slots.forEach((id,i)=>{
+  const [k,n,v]=sensors[id];
+  const b=btn(k,n,()=>choose('Выберите показатель',sensors.map(s=>s[1]),id,j=>{swap(slots,i,j);render()}));
+  b.innerHTML=(i<4?icon(k)+n:`<small>${n}</small>`)+`<b>${connected?v:'—'}</b>`;
+  $(i<4?'sensors':'panel').append(b)
  });
- const compact=$('panel').classList.contains('compact');
- $('rail').append(btn(compact?'right':'left',compact?'Развернуть':'Свернуть',()=>{$('panel').classList.toggle('compact');render()}));
- const items=[
- [['Сейчас',songs[song]],['Далее',songs[(song+1)%3]],['Источник','Bluetooth']],
- [['Техосмотр','18 дней',22],['Страховка','24 дня',31],['Фильтр','1 200 км',45],['Масло','2 400 км',65]],
- [['Сейчас','+22 °C'],['Вечером','+17 °C'],['Ветер','4 м/с']],
- [['Дом','7,4 км'],['Работа','3,2 км'],['АЗС','1,1 км']],
- sensors.map(([,n,v])=>[n,connected?v:'—'])
- ][page];
- $('content').innerHTML=`<small>${['Плеер','Мой автомобиль','Костанай','Мои места',connected?'OBD · подключён':'OBD · нет связи'][page]}</small><h2>${pages[page]}</h2>`+
- items.map(([label,value,p])=>`<div class="item"><div class="row">${label}<b>${value}</b></div>${p?`<div class="progress"><div style="width:${p}%;background:${p<30?'#fb9352':p<50?'#e7bd5d':'#43ba97'}"></div></div>`:''}</div>`).join('')+
- (page===1?'<div class="hint">Полосы показывают остаток до срока обслуживания.</div>':'');
- $('song').textContent=songs[song];$('play').innerHTML=icon(playing?'pause':'play');
+ $('idle').textContent=empty?'Вернуть трек':'Без трека';
+ $('artist').textContent=empty?'Нажмите ▶ для запуска':(playing?'Демо':'Пауза')+' · 1:42 / 3:15';
+ $('media').querySelector('.progress').hidden=empty;
+ $('media').querySelector('.album').style.opacity=empty ? .35 : 1;
+ $('song').textContent=empty?'Включить музыку':songs[song];$('play').innerHTML=icon(playing?'pause':'play');
  $('play').setAttribute('aria-label',playing?'Пауза':'Играть');$('play').title=$('play').getAttribute('aria-label')
 }
-$('status').innerHTML=icon('cloud')+'<b>+22°</b>'+icon('wifi')+icon('bt');
+$('status').innerHTML=`<button id="weather" aria-label="Погода">${icon('cloud')}<b>+22°</b></button>`+icon('wifi')+icon('bt');
+$('weather').onclick=()=>dialog('Погода · демо',`<div class="row"><strong style="font-size:36px">+22 °C</strong>Облачно · ощущается как +20°</div><small>Ветер 4 м/с · влажность 53 %</small>
+<div class="hours">${[22,21,20,19,17].map((t,i)=>`<div><small>${15+i}:00</small>${icon('cloud')}+${t}°</div>`).join('')}</div>
+${['Сегодня','Завтра','Послезавтра'].map((d,i)=>`<div class="row">${d}<small>Осадки ${[10,30,20][i]} %</small><b>+${12+i}° / +${23+i}°</b></div>`).join('')}`);
 $('search').innerHTML=icon('search')+'Поиск адреса';$('search').onclick=()=>note('Здесь откроется поиск StradaOS');
 $('turn').innerHTML=icon('turn')+'<div><b>350 м</b><small>ул. Байтурсынова</small></div>';
-for(const [k,t] of [['nav','Навигация'],['radio','Радио'],['bt','Bluetooth'],['camera','Камера'],['apps','Приложения'],['settings','Настройки']])
- $('dock').append(btn(k,t,()=>note(t+' · пример ярлыка')));
+const apps=[['nav','Навигация','#18825d'],['radio','Радио','#ad6417'],['bt','Bluetooth','#326ac2'],['camera','Камера','#b04668'],['music','Музыка','#8056ae'],['cloud','Погода','#367c99']];
+const pins=[0,1,2,3];
+function dock(){
+ $('dock').replaceChildren();
+ pins.forEach((id,i)=>{
+  const [k,t,color]=apps[id];
+  const b=btn(k,t,()=>id===5?$('weather').click():id===4?$('media').click():note(t+' · пример ярлыка'));
+  b.style.background=color;b.style.color='white';
+  gestures(b,()=>choose('Закрепить ярлык',apps.map(a=>a[1]),id,j=>{swap(pins,i,j);dock()}));
+  $('dock').append(b)
+ });
+ $('dock').append(btn('apps','Приложения',()=>note('Здесь откроется список приложений')),btn('settings','Настройки',()=>$('setup').click()))
+}
+dock();
 for(const [k,t,d] of [['plus','Приблизить',.2],['minus','Отдалить',-.2],['nav','Вернуть масштаб',0]])
  $('zoom').append(btn(k,t,()=>{zoom=d?Math.max(.85,Math.min(1.8,zoom+d)):1;$('cartography').setAttribute('transform',`translate(792 351) scale(${zoom}) translate(-792 -351)`)}));
-const play=btn('pause','Пауза',()=>{playing=!playing;render()});play.id='play';
-$('player').append(btn('prev','Назад',()=>{song=(song+2)%3;render()}),play,btn('next','Далее',()=>{song=(song+1)%3;render()}),btn('volume','Громкость',()=>note('Громкость · 65%')));
-$('day').onclick=()=>{$('day').textContent=$('screen').classList.toggle('day')?'Включить ночь':'Включить день'};
+function skip(delta){song=(song+delta+songs.length)%songs.length;empty=false;playing=true;render()}
+const play=btn('pause','Пауза',()=>{empty=false;playing=!playing;render()});play.id='play';
+$('player').append(btn('prev','Назад',()=>skip(-1)),play,btn('next','Далее',()=>skip(1)),btn('volume','Громкость',()=>note('Громкость · 65%')));
+$('media').onclick=()=>{
+ dialog('Плеер · демо',`<p>В StradaOS откроется музыкальное приложение.</p><h2>${$('song').textContent}</h2><button id="toggle">${playing?'Пауза':'Играть'}</button>`);
+ $('toggle').onclick=()=>{play.click();closeBox()}
+};
+gestures($('media'),()=>dialog('Диагностика плеера',`<p>Демо · ${empty?'Нет активного трека':playing?'Воспроизведение':'Пауза'}</p>`),skip);
+$('idle').onclick=()=>{empty=!empty;playing=!empty;render()};
+$('speed').oninput=()=>{sensors[7][2]=$('speed').value+' км/ч';render()};
+$('day').onclick=()=>{$('day').textContent=$('screen').classList.toggle('day')?'Включить ночь':'Включить день';instruments()};
 $('signal').onclick=()=>{connected=!connected;$('signal').textContent=connected?'Отключить OBD':'Подключить OBD';render()};
 $('mode').onclick=()=>{$('turn').hidden=!$('turn').hidden;$('mode').textContent=$('turn').hidden?'Показать манёвр':'Скрыть манёвр'};
 function fit(){
