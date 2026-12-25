@@ -78,7 +78,31 @@ h2{font-size:28px;letter-spacing:-.6px;margin:6px 0 16px}
 #volume::-webkit-slider-thumb{appearance:none;width:21px;height:21px;border-radius:50%;background:var(--tone);box-shadow:0 1px 4px #0005}
 #player{gap:9px}
 #player button:last-of-type{width:44px;margin-left:6px;color:var(--tone)}
-#screen.vertical #gauge{display:grid;grid-template-columns:auto auto;align-self:center;height:84px;width:158px;padding:0;gap:0 7px;align-items:baseline;align-content:center}
+#screen.vertical #gauge{display:grid;grid-template-columns:auto auto;align-self:center;height:84px;width:146px;padding:0;gap:0 7px;align-items:baseline;align-content:center}
+#mini{flex:none;width:18px;height:68px;display:none;background:linear-gradient(to top,var(--tone) var(--rpm),var(--line) var(--rpm));mask:repeating-linear-gradient(to top,black 0 3px,transparent 3px 5px);border-radius:3px}
+.vertical #mini{display:block}
+#mini.empty{mask:none;background:none;color:var(--muted);line-height:68px}
+#screen.vertical .trip{margin-left:0}
+#screen.vertical #media .track{width:246px}
+#screen.vertical #volume{width:134px}
+#screen.vertical #value{text-align:right}
+#unit{white-space:nowrap}
+#shade{z-index:3}
+#note{z-index:2}
+#screen #box.cluster{width:100%;height:100%;max-height:none;border:0;border-radius:0;padding:22px 40px;display:grid;grid-template-rows:auto 1fr auto;gap:18px}
+#clusterBody{display:grid;grid-template-columns:1fr 1.65fr 1fr;align-items:center;gap:30px}
+.bank{display:grid;gap:14px}
+.bank div{background:var(--land);padding:17px 22px;border-radius:var(--r);display:grid;gap:6px}
+.bank b{font-size:32px}
+.bank small,#clusterTrip small{font-size:19px}
+#dial{position:relative;text-align:center;display:grid;place-content:center;height:100%;background:radial-gradient(ellipse,var(--line),transparent 69%)}
+#dial svg{position:absolute;width:100%;height:100%;inset:0}
+#dial b{font-size:132px;letter-spacing:-6px;line-height:1}
+#dial small{font-size:23px}
+#dial strong{font-size:26px;color:var(--tone);margin-top:22px}
+#clusterTrip{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:18px 0 8px;gap:40px}
+#clusterTrip .row{gap:20px;font-size:24px}
+#clusterTrip>small{margin-right:auto;color:var(--tone)}
 #screen.vertical #gauge:before,#screen.vertical #gauge svg{display:none}
 #screen.vertical #value{font-size:62px}
 #screen:not(.vertical) #media .track{width:218px}
@@ -192,9 +216,10 @@ h2{font-size:28px;letter-spacing:-.6px;margin:6px 0 16px}
 <span class="track"><b id="song">Ночной маршрут</b><small id="artist"></small><span class="progress"><span style="display:block;background:var(--tone);height:100%;width:52%"></span></span></span>
 </button>
 <div class="player" id="player"></div>
-<button class="gauge" id="gauge" aria-label="Вид спидометра">
+<button class="gauge" id="gauge" aria-label="Открыть приборную панель">
 <svg viewBox="0 0 204 120"><path id="scale" d="M15 107A87 87 0 0 1 189 107" fill="none" stroke="var(--road)" stroke-width="7" stroke-linecap="round" pathLength="100"/><path id="speedArc" d="M15 107A87 87 0 0 1 189 107" fill="none" stroke-width="7" stroke-linecap="round" pathLength="100"/></svg>
 <b id="value">72</b><small id="unit">км/ч</small><span id="strip"></span></button>
+<div id="mini" role="img"></div>
 <div class="trip"><div class="row"><small>До цели</small><b>7,4 км</b></div><div class="row"><small>Прибытие</small><b>14:42</b></div></div>
 </div>
 <div id="note" class="surface" hidden></div>
@@ -235,8 +260,9 @@ function theme(name){
 }
 document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>theme(b.dataset.theme));
 theme('graphite');
-function closeBox(){$('shade').hidden=true}
+function closeBox(){$('shade').hidden=true;$('box').classList.remove('cluster')}
 function dialog(title,html){
+ $('box').classList.remove('cluster');
  $('box').innerHTML=`<div class="row"><h2 id="caption">${title}</h2><button id="close">Закрыть</button></div>${html}`;
  $('shade').hidden=false;$('close').onclick=closeBox;$('box').scrollTop=0
 }
@@ -294,25 +320,25 @@ const engineControl=document.createElement('label');
 engineControl.innerHTML='Обороты <input id="engine" type="range" min="0" max="7000" step="10" value="2140"><output id="rpmOut"></output>';
 $('resolution').before(engineControl);
 $('engine').oninput=render;
-function drawScale(){
- const h=$('ruler').clientHeight;
- const y=v=>h-32-v*(h-64)/7000;
+function drawScale(speed){
+ const h=$('ruler').clientHeight,base=Math.min(60,Math.max(0,speed-100));
+ const y=v=>h-32-(v-base)*(h-64)/160;
  const x=a=>10+14*(2*a/h-1)**2;
- const pos=connected?y(rpm):h/2;
+ const pos=y(speed);
  let ticks='';
- for(let i=0;i<=7000;i+=100){
-  const a=y(i),major=i%1000===0;
-  ticks+=`<path d="M${x(a)+5} ${a}h${major?10:i%500===0?7:4}" stroke="var(--tone)" opacity="${major?1:.5}" stroke-width="${major?2:1}"/>`;
+ for(let i=Math.ceil(base/2)*2;i<=base+160;i+=2){
+  const a=y(i),major=i%20===0;
+  ticks+=`<path d="M${x(a)+5} ${a}h${major?10:i%10===0?7:4}" stroke="var(--tone)" opacity="${major?1:.5}" stroke-width="${major?2:1}"/>`;
   if(major&&Math.abs(a-pos)>30)ticks+=`<text x="56" y="${a+5}" fill="var(--muted)" font-size="14">${i}</text>`
  }
  const curve=`M24 0 Q-4 ${h/2} 24 ${h}`;
  $('ruler').innerHTML=`<svg text-anchor="middle"><defs><clipPath id="filled"><rect y="${pos}" width="84" height="${h}"/></clipPath></defs>
  <path d="${curve}" fill="none" stroke="var(--line)" stroke-width="5"/>
  ${ticks}
- ${connected?`<path d="${curve}" fill="none" stroke="var(--tone)" stroke-width="5" clip-path="url(#filled)"/>
- <path d="M${x(pos)-6} ${pos}H29" stroke="var(--tone)" stroke-width="6" stroke-linecap="round"/>`:''}
- <text x="56" y="${pos+5}" fill="currentColor" font-weight="bold" font-size="19">${connected?rpm:'—'}</text>
- <text x="56" y="${pos+21}" fill="var(--muted)" font-size="12">${connected?'об/мин':'нет OBD'}</text></svg>`
+ <path d="${curve}" fill="none" stroke="var(--tone)" stroke-width="5" clip-path="url(#filled)"/>
+ <path d="M${x(pos)-6} ${pos}H31" stroke="var(--tone)" stroke-width="6" stroke-linecap="round"/>
+ <text x="56" y="${pos+5}" fill="currentColor" font-weight="bold" font-size="21">${speed}</text>
+ <text x="56" y="${pos+21}" fill="var(--muted)" font-size="12">км/ч</text></svg>`
 }
 function swap(list,i,value){
  const j=list.indexOf(value);
@@ -330,7 +356,7 @@ function instruments(){
  rpm=Number($('engine').value);
  $('rpmOut').textContent=connected?rpm:'—';
  $('engine').disabled=!connected;
- if(kind==='vertical')drawScale();
+ if(kind==='vertical')drawScale(speed);
  const hourly=rpm?Math.max(.8,speed*.082):0;
  sensors[1][2]=speed?(hourly*100/speed).toFixed(1).replace('.',',')+' л/100 км':'—';
  sensors[3][2]=rpm+' об/мин';
@@ -341,12 +367,38 @@ function instruments(){
  $('unit').textContent=dual?'км/ч · '+(connected?rpm:'—')+' об/мин':'км/ч';
  $('unit').style.fontSize=dual?'14px':'16px';
  const fill=connected?rpm/7000*100:0;
+ $('mini').style.setProperty('--rpm',fill+'%');
+ $('mini').classList.toggle('empty',!connected);
+ $('mini').textContent=connected?'':'—';
+ $('mini').title=connected?rpm+' об/мин':'Нет связи с OBD';
+ $('mini').setAttribute('aria-label',$('mini').title);
+ updateCluster();
  $('speedArc').setAttribute('stroke-dasharray',`${dual?fill:speed/2.2} 101`);
  $('speedArc').style.opacity=(dual?fill:speed)?1:0;
  $('strip').innerHTML=`<div style="--fill:${fill}%"></div><small>${connected?rpm:'—'} об/мин</small>`;
 }
 const kinds=['vertical','line','arc','combined'];
-$('gauge').onclick=()=>choose('Вид приборов',['Тахометр справа','Линейный · обороты','Дуга · скорость','Дуга · обороты'],kinds.indexOf(kind),i=>{kind=kinds[i];instruments()});
+function updateCluster(){
+ if(!$('box').classList.contains('cluster'))return;
+ const speed=Number($('speed').value);
+ const ids=[...new Set([...slots,...extraSlots,0,1,2,8,4,5])].filter(id=>id!==3&&id!==7);
+ const bank=start=>`<div class="bank">${ids.slice(start,start+3).map(id=>{
+  const [,label,value,name]=sensors[id];
+  return `<div><small>${name||label}</small><b>${connected?value:'—'}</b></div>`
+ }).join('')}</div>`;
+ const arc='M98 357 A172 172 0 1 1 342 357';
+ $('clusterBody').innerHTML=bank(0)+`<div id="dial">
+  <svg viewBox="0 0 440 440" fill="none" stroke-linecap="round" stroke-width="9">
+   <path d="${arc}" stroke="var(--line)"/>
+   <path d="${arc}" stroke="var(--tone)" pathLength="220" stroke-dasharray="${speed} 221" opacity="${speed?1:0}"/>
+   <path d="${arc}" stroke="var(--muted)" transform="translate(220 236) scale(1.09) translate(-220 -236)" pathLength="220" stroke-width="3" stroke-dasharray="1 4"/>
+  </svg><b>${speed}</b><small>км/ч</small><strong>${connected?rpm:'—'} об/мин</strong></div>`+bank(3);
+ $('clusterTrip').innerHTML=`<small>OBD · ${connected?'демо':'нет связи'}</small>`+document.querySelector('.trip').innerHTML
+}
+$('gauge').onclick=()=>{
+ dialog('Strada Pulse','<div id="clusterBody"></div><div id="clusterTrip"></div>');
+ $('box').classList.add('cluster');$('close').textContent='К карте';updateCluster();$('close').focus({preventScroll:true})
+};
 $('setup').onclick=()=>{
  dialog('Настройки темы',`<label><input id="color" type="checkbox" ${dynamic?'checked':''}> Цвет по скорости</label>
   <label><input id="extra" type="checkbox" ${$('panel').hidden?'':'checked'}> Карточка OBD рядом с ярлыками</label>
@@ -354,7 +406,7 @@ $('setup').onclick=()=>{
  $('topList').onclick=()=>sensorSettings();$('sideList').onclick=()=>sensorSettings(true);
  $('color').onchange=e=>{dynamic=e.target.checked;instruments()};
  $('extra').onchange=e=>{$('panel').hidden=!e.target.checked};
- $('pick').onclick=$('gauge').onclick
+ $('pick').onclick=()=>choose('Вид приборов',['Скорость справа','Линейный · обороты','Дуга · скорость','Дуга · обороты'],kinds.indexOf(kind),i=>{kind=kinds[i];instruments()})
 };
 function render(){
  instruments();
@@ -447,7 +499,8 @@ $('mode').onclick=()=>{
  const off=$('turn').hidden=!$('turn').hidden;
  $('mode').textContent=off?'Включить маршрут':'Без маршрута';
  for(const id of ['path','outline'])$(id).style.display=off?'none':'';
- document.querySelector('.trip').innerHTML=(off?[['За поездку','24,6 км'],['Время в пути','00:34']]:[['До цели','7,4 км'],['Прибытие','14:42']]).map(([k,v])=>`<div class="row"><small>${k}</small><b>${v}</b></div>`).join('')
+ document.querySelector('.trip').innerHTML=(off?[['За поездку','24,6 км'],['Время в пути','00:34']]:[['До цели','7,4 км'],['Прибытие','14:42']]).map(([k,v])=>`<div class="row"><small>${k}</small><b>${v}</b></div>`).join('');
+ updateCluster()
 };
 function fit(){
  const [w,h]=$('resolution').value.split('×').map(Number);
