@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Original', 'Custom')]
+    [ValidateSet('Original', 'Custom', 'Auto')]
     [string]$Variant = 'Custom',
     [ValidatePattern('^v\d+\.\d+\.\d+$')]
     [string]$Tag = 'v2.56.0',
@@ -13,7 +13,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $upstream = Join-Path $repo 'upstream'
-$toolRoot = Join-Path $env:LOCALAPPDATA 'StradaOS-Custom'
+$toolRoot = if ($IsLinux) { Join-Path $env:RUNNER_TEMP 'StradaOS-Custom' } else { Join-Path $env:LOCALAPPDATA 'StradaOS-Custom' }
 $upstreamUrl = 'https://github.com/lordnordic-debug/StradaOS.git'
 
 if ($PSBoundParameters.ContainsKey('Tag') -ne $PSBoundParameters.ContainsKey('Commit')) {
@@ -26,7 +26,8 @@ if (-not $JavaHome) {
         Sort-Object Name -Descending | Select-Object -First 1
     $JavaHome = if ($javaDirectory) { $javaDirectory.FullName } else { $env:JAVA_HOME }
 }
-if (-not $JavaHome -or -not (Test-Path (Join-Path $JavaHome 'bin\javac.exe') -PathType Leaf)) {
+$compiler = if ($IsLinux) { 'bin/javac' } else { 'bin/javac.exe' }
+if (-not $JavaHome -or -not (Test-Path (Join-Path $JavaHome $compiler) -PathType Leaf)) {
     throw 'JDK 17 not found. Set JAVA_HOME or pass -JavaHome.'
 }
 if (-not $SdkRoot) {
@@ -66,11 +67,11 @@ $oldAndroidSdkRoot = $env:ANDROID_SDK_ROOT
 try {
     & git -C $upstream archive --format=tar "--output=$archive" $actualCommit
     if ($LASTEXITCODE -ne 0) { throw 'Could not export upstream source.' }
-    & tar.exe -xf $archive -C $source
+    & tar -xf $archive -C $source
     if ($LASTEXITCODE -ne 0) { throw 'Could not extract upstream source.' }
 
     $gradleArgs = @(':app:assembleDebug')
-    if ($Variant -eq 'Custom') {
+    if ($Variant -ne 'Original') {
         foreach ($patch in Get-ChildItem (Join-Path $repo 'patches') -Filter '*.patch' -File | Sort-Object Name) {
             & git -C $source apply --check $patch.FullName
             if ($LASTEXITCODE -ne 0) { throw "Patch $($patch.Name) does not apply to $Tag." }
@@ -83,14 +84,25 @@ try {
         $marker = '// PULSE_MODULE'
         if ([regex]::Matches($main, $marker).Count -ne 1) { throw 'Pulse integration point missing or ambiguous.' }
         $pulse = [IO.File]::ReadAllText((Join-Path $repo 'mods/Pulse.java.inc'))
+        # В 2.57.0 к Mirage добавилась Halo. Сохраняем исходное условие целиком.
+        $carousel = 'final boolean carousel = !(premium && '
+        if ([regex]::Matches($main, [regex]::Escape($carousel)).Count -ne 1) { throw 'Unexpected map carousel condition.' }
+        $main = $main.Replace($carousel, 'final boolean carousel = !pulseOn && !(premium && ')
+        if ($Variant -eq 'Auto') {
+            $main = $main.Replace('com.stradaos.launcher.custom.preview', 'com.stradaos.launcher.custom.auto')
+            $pulse = $pulse.Replace('StradaOS Custom Preview', 'StradaOS Custom Auto')
+        }
         [IO.File]::WriteAllText($mainFile, $main.Replace($marker, $pulse), [Text.UTF8Encoding]::new($false))
         $gradleFile = Join-Path $source 'app/build.gradle'
         $gradle = [IO.File]::ReadAllText($gradleFile)
+        if ($Variant -eq 'Auto') {
+            $gradle = $gradle.Replace('.custom.preview', '.custom.auto').Replace('StradaOS Custom Preview', 'StradaOS Custom Auto').Replace('-Custom.4-preview', '-Custom.4-auto')
+        }
         $versionLine = '(?m)^(\s*versionCode\s+)(\d+)(?=\s*$)'
         if ([regex]::Matches($gradle, $versionLine).Count -ne 1) { throw 'Upstream versionCode missing or ambiguous.' }
         $gradle = [regex]::Replace($gradle, $versionLine, {
             param($match)
-            $match.Groups[1].Value + ([int]$match.Groups[2].Value + 1)
+            $match.Groups[1].Value + ([int]$match.Groups[2].Value + 2)
         })
         [IO.File]::WriteAllText($gradleFile, $gradle, [Text.UTF8Encoding]::new($false))
         $gradleArgs += '-PcustomPreview'
@@ -101,7 +113,7 @@ try {
     $env:ANDROID_SDK_ROOT = $SdkRoot
     Push-Location $source
     try {
-        & .\gradlew.bat @gradleArgs
+        if ($IsLinux) { & bash ./gradlew @gradleArgs } else { & .\gradlew.bat @gradleArgs }
         if ($LASTEXITCODE -ne 0) { throw 'Gradle build failed.' }
     } finally {
         Pop-Location

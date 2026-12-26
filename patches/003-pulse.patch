@@ -28,11 +28,6 @@ diff --git a/app/src/main/java/com/stradaos/launcher/Main.java b/app/src/main/ja
 +        if (pulseOn) { pulse = new Pulse(); pulse.buildPulse(); }
 +        else if (premium) buildPremium();
          else {
-@@ -3530,3 +3541,3 @@
-         final boolean crT = premium && Prem.cristal();
--        final boolean carousel = !(premium && Prem.mirage()) && !crT && "both".equals(prefs.getString("center_card", "map"));
-+        final boolean carousel = !pulseOn && !(premium && Prem.mirage()) && !crT && "both".equals(prefs.getString("center_card", "map"));
-         // Sport Cockpit: siempre con el carrusel (aunque sea de una página) para deslizar entre Cabina y Mapa
 @@ -3559,4 +3570,4 @@
 -        if (!(premium && Prem.faroFam())) card.addView(new MapView(this, s, crT ? 0 : 20 * s), new FrameLayout.LayoutParams(-1, -1));
 +        if (!(premium && Prem.faroFam())) card.addView(new MapView(this, s, crT || pulseOn ? 0 : 20 * s), new FrameLayout.LayoutParams(-1, -1));

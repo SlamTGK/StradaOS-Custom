@@ -1,0 +1,119 @@
+name: StradaOS Custom Auto
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: strada-auto
+  cancel-in-progress: false
+permissions: {}
+
+jobs:
+  check:
+    if: github.repository == 'SlamTGK/StradaOS-Custom' && github.ref == 'refs/heads/main' && github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Для просмотра неопубликованных черновиков нужен доступ на запись.
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.latest.outputs.tag }}
+      sha: ${{ steps.latest.outputs.sha }}
+    steps:
+      - id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          upstream=lordnordic-debug/StradaOS
+          tag=$(gh api "repos/$upstream/releases/latest" --jq .tag_name)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          sha=$(gh api "repos/$upstream/commits/$tag" --jq .sha)
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          echo "StradaOS $tag: $sha" >> "$GITHUB_STEP_SUMMARY"
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | [.tag_name, (.assets | length)] | @tsv')
+          count=$(awk -v t="$tag-Custom.4-auto" '$1==t {print $2}' <<< "$releases")
+          if [[ -n "$count" ]]; then
+            [[ "$count" == 2 ]] || { echo "::error::Неполный релиз: проверьте вложения вручную"; exit 1; }
+            echo "Сборка уже есть в Releases." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          printf 'tag=%s\nsha=%s\n' "$tag" "$sha" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    if: needs.check.outputs.tag != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: |
+          ./scripts/build.ps1 -Variant Auto -Tag '${{ needs.check.outputs.tag }}' -Commit '${{ needs.check.outputs.sha }}' -JavaHome $env:JAVA_HOME_17_X64 -SdkRoot $env:ANDROID_HOME
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate
+          path: out/${{ needs.check.outputs.tag }}/Auto/StradaOS-*-Custom.4-auto.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  draft:
+    needs: [check, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+      SOURCE: ${{ needs.check.outputs.sha }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate
+          path: candidate
+      - name: Проверить пакет и подписать отдельным ключом Auto
+        env:
+          STORE: ${{ secrets.AUTO_KEYSTORE }}
+          PASSWORD: ${{ secrets.AUTO_PASSWORD }}
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          version="${TAG#v}-Custom.4-auto"
+          apk="StradaOS-$version.apk"
+          key="$RUNNER_TEMP/auto.p12"
+          trap 'rm -f "$key"' EXIT
+          umask 077
+          printf '%s' "$STORE" | base64 -d > "$key"
+          unset STORE
+          "$tools/apksigner" sign --ks "$key" --ks-pass env:PASSWORD --ks-key-alias custom-auto --out "$apk" "candidate/$apk"
+          unset PASSWORD
+          "$tools/apksigner" verify --print-certs "$apk" > cert.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: cc1c99a7ae210c1e777deb51067f07734d6fbae7b17896a4f412478a1f13430d' cert.txt
+          "$tools/aapt" dump badging "$apk" > info.txt
+          grep -F "package: name='com.stradaos.launcher.custom.auto' versionCode=" info.txt | grep -F "versionName='$version'"
+          code=$(sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p" info.txt)
+          [[ "$code" =~ ^[0-9]+$ ]] && (( code >= 99 )) || exit 1
+          sha256sum "$apk" > "$apk.sha256"
+          echo "APK=$apk" >> "$GITHUB_ENV"
+          echo "CODE=$code" >> "$GITHUB_ENV"
+      - name: Создать только черновик
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ $(gh api "repos/$GITHUB_REPOSITORY" --jq .private) == true ]]
+          [[ $(gh api "repos/lordnordic-debug/StradaOS/commits/$TAG" --jq .sha) == "$SOURCE" ]]
+          cat > notes.md <<EOF
+          Тестовая сборка Strada Pulse и доработок OBD. Отдельная установка рядом с Preview. Проверены сборка, пакет и подпись. Перед публикацией проверьте запуск, навигацию и OBD на стоянке.
+
+          - [StradaOS $TAG](https://github.com/lordnordic-debug/StradaOS/tree/$SOURCE) — $SOURCE
+          - [Патчи и сборка](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA) — $GITHUB_SHA
+          - Пакет: com.stradaos.launcher.custom.auto, versionCode: $CODE. Лицензия GPL-3.0.
+          EOF
+          gh release create "$TAG-Custom.4-auto" "$APK" "$APK.sha256" --repo "$GITHUB_REPOSITORY" \
+            --draft --prerelease --target "$GITHUB_SHA" --title "StradaOS ${TAG#v} Custom.4 Auto" --notes-file notes.md

@@ -19,7 +19,7 @@ diff --git a/app/build.gradle b/app/build.gradle
 -            manifestPlaceholders = [appLabel: play ? 'StradaOS Play Prueba' : 'StradaOS Prueba']
 -            if (ksPath) signingConfig signingConfigs.release
 +            applicationIdSuffix customPreview ? '.custom.preview' : '.debug'
-+            versionNameSuffix customPreview ? '-Custom.3-preview' : '-prueba'
++            versionNameSuffix customPreview ? '-Custom.4-preview' : '-prueba'
 +            manifestPlaceholders = [appLabel: customPreview ? 'StradaOS Custom Preview'
 +                : (play ? 'StradaOS Play Prueba' : 'StradaOS Prueba')]
 +            if (ksPath && !customPreview) signingConfig signingConfigs.release
@@ -28,17 +28,21 @@ diff --git a/app/build.gradle b/app/build.gradle
 diff --git a/app/src/main/java/com/stradaos/launcher/Main.java b/app/src/main/java/com/stradaos/launcher/Main.java
 --- a/app/src/main/java/com/stradaos/launcher/Main.java
 +++ b/app/src/main/java/com/stradaos/launcher/Main.java
-@@ -19270,6 +19270,8 @@
+@@ -19255,2 +19255,3 @@
+     private void catAbout(LinearLayout body) {
++        if (isCustomPreview()) addCustomAbout(body);
+         LinearLayout c = section(body, "StradaOS");
+@@ -19270,6 +19271,8 @@
              new Runnable() { public void run() { showGuardLog(); } });
  
          LinearLayout u = section(body, "Actualizaciones");
 -        if (Canal.PLAY) {   // las actualizaciones las entrega Google Play
 +        if (isCustomPreview()) {
-+            row(u, "Canal de actualizaciones", null, "StradaOS Custom Preview", null);
++            row(u, "Обновления Custom", "Новая тестовая сборка устанавливается вручную", "Локально", null);
 +        } else if (Canal.PLAY) {   // las actualizaciones las entrega Google Play
              row(u, "Instalado desde Google Play", "Las actualizaciones llegan por esa app", null, null);
              row(u, "Canal de actualizaciones", null, "Google Play", null);
-@@ -19320,6 +19322,10 @@
+@@ -19320,6 +19323,10 @@
      // ───────────────────────── actualizaciones, estrella y donaciones ─────────────────────────
  
      private boolean updBusy, promptShown;
@@ -49,7 +53,7 @@ diff --git a/app/src/main/java/com/stradaos/launcher/Main.java b/app/src/main/ja
 +
      /** Al volver al inicio: busca versión nueva (1 vez al día) o, si toca, el recuadro «¿Te gusta StradaOS?». */
      private void autoChecks() {
-@@ -19331,6 +19337,7 @@
+@@ -19331,6 +19338,7 @@
          long now = System.currentTimeMillis();
          boolean auto = prefs.getBoolean("auto_update", !Updates.fromFdroid(this));
          if (getPackageName().endsWith(".debug")) auto = false;   // la versión de prueba no ofrece actualizar a la normal

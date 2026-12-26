@@ -8,6 +8,21 @@
     private final String[] pulseGauges = {"Скорость справа","Линейный тахометр","Дуга скорости","Дуга оборотов"};
     private final String[] pulseNames = {"АКБ","ОЖ","Расход","В час","Средний","Обороты","Скорость","Топливо","Масло","Впуск","Снаружи","Нагрузка"};
     private final String[] pulseDefaults = {"load","intake","fuel"};
+    private static final String CUSTOM_REPO = "https://github.com/SlamTGK/StradaOS-Custom";
+
+    private void addCustomAbout(LinearLayout body) {
+        LinearLayout custom = section(body, "StradaOS Custom Preview");
+        row(custom, "Версия Custom", "Локальная сборка с темой Strada Pulse", Updates.currentVersion(this), null);
+        row(custom, "Репозиторий StradaOS Custom", "Закрытый репозиторий GitHub", null,
+            () -> linkDialog("Репозиторий StradaOS Custom", "Войдите в аккаунт GitHub с доступом к проекту.", CUSTOM_REPO));
+        row(custom, "Инструкция по установке", "Установка рядом с оригиналом и первая проверка", null,
+            () -> linkDialog("Инструкция по установке", "Документация StradaOS Custom. Требуется доступ к репозиторию.",
+                CUSTOM_REPO + "/blob/main/docs/installation.md"));
+        row(custom, "Сообщить о проблеме в Custom", "Замечания по теме Strada Pulse и другим доработкам", null,
+            () -> linkDialog("Сообщить о проблеме в Custom", "Укажите версию сборки, модель магнитолы и шаги для воспроизведения.",
+                CUSTOM_REPO + "/issues"));
+    }
+
     private String pulseLabel(String id) {
         int i = java.util.Arrays.asList(ObdBar.KEYS).indexOf(id);
         return i < 0 ? id : pulseNames[i];
@@ -54,7 +69,7 @@
         final GradientDrawable playBg=round(accent,24);
         final String unit=useMph()?"mph":"км/ч";
         FrameLayout cluster, sensorBox;
-        TextView speed, largeSpeed, rev, trip1, trip2, bigTrip, wx, mute;
+        TextView search, speed, largeSpeed, rev, trip1, trip2, bigTrip, wx, mute;
         ImageView wxIcon;
         Meter meter, dial, fullDial;
         int tone=0, previous=1, tick;
@@ -110,16 +125,25 @@
             FrameLayout f=box(16,14,width,56);
             timeTv=label(f,"",4,0,90,56,19,true);
             dateTv=tv("",12,TEXT,false); greetTv=tv("",12,TEXT,false);
-            TextView search=label(f,"Поиск адреса",96,9,124,38,14,true);
+            search=label(f,"",96,9,124,38,14,true);
             search.setBackground(round(LIGHT?0x10000000:0x16ffffff,15));
-            search.setOnClickListener(v->{if("internal".equals(prefs.getString("nav_app",null)))openNavSearch();else openNavApp();});
+            search.setOnClickListener(v->{
+                if(internalNavigation())openNavSearch();
+                else openNavApp();
+            });
+            search.setOnLongClickListener(v->{
+                pickFor("nav_app","Navegación",this::refreshNavigationButton);
+                return true;
+            });
             float cell=(width-402)/4;
             for(int i=0;i<4;i++){
-                float x=228+i*cell;
-                ImageView ic=image(f,"speed",x+2,19,18,TEXT);
-                TextView t=readings[i]=label(f,"",x+22,1,cell-24,54,13,true);
-                t.setGravity(Gravity.CENTER_VERTICAL);t.setTag(ic); t.setOnClickListener(v->openObdBarSettings());
-                ic.setOnClickListener(v->openObdBarSettings());
+                FrameLayout reading=new FrameLayout(Main.this);
+                place(f,reading,228+i*cell,1,cell,54);
+                ImageView ic=image(reading,"speed",2,18,18,TEXT);
+                TextView t=readings[i]=label(reading,"",22,0,cell-24,54,13,true);
+                t.setGravity(Gravity.CENTER_VERTICAL);
+                t.setTag(ic);
+                reading.setOnClickListener(v->openVehiclePanel());
             }
             for(float x:new float[]{224,width-171}){
                 View line=new View(Main.this); line.setBackgroundColor(0x508091a5);
@@ -140,6 +164,12 @@
             });
             ((View)wifiIc.getParent()).setContentDescription("Wi‑Fi");
             ((View)btIc.getParent()).setContentDescription("Bluetooth");
+        }
+        boolean internalNavigation(){
+            return prefs.getBoolean("map_live",true)&&"internal".equals(prefs.getString("nav_app",null));
+        }
+        void refreshNavigationButton(){
+            put(search,internalNavigation()?"Поиск адреса":"Навигатор");
         }
         void controls(){
             FrameLayout nav=box(16,84,262,72);
@@ -291,12 +321,22 @@
             if(saved.equals(savedKeys))return;
             savedKeys=saved;keys=ObdBar.chosen(prefs);
             for(int i=0;i<4;i++){
-                ImageView icon=(ImageView)readings[i].getTag();
-                icon.setVisibility(i<keys.size()?View.VISIBLE:View.GONE);
-                if(i>=keys.size()){put(readings[i],"");continue;}
+                TextView text=readings[i];
+                View cell=(View)text.getParent();
+                if(i>=keys.size()){
+                    cell.setVisibility(View.GONE);
+                    continue;
+                }
                 String key=keys.get(i);
+                ImageView icon=(ImageView)text.getTag();
                 icon.setImageBitmap(asset("ic/"+ObdBar.icon(key)+".png"));
                 icon.setColorFilter(LIGHT?0xff42637c:"coolant".equals(key)?0xff77cfc0:"volt".equals(key)?0xff8cb5e0:0xffe6ba7a);
+                cell.setOnLongClickListener(v->{
+                    Obd.Sensor sensor=ObdBar.sensor(key);
+                    if("cons".equals(key)&&!keys.contains("hour")&&Obd.FUEL_H.dunit().equals(ObdBar.unitOf(key)))sensor=Obd.FUEL_H;
+                    openObdChart(sensor.key);
+                    return true;
+                });
             }
             java.util.LinkedHashSet<String> all=new java.util.LinkedHashSet<>(keys);
             java.util.Collections.addAll(all,extra);
@@ -334,12 +374,13 @@
             if(meter!=null)meter.set(v,rpm);
             dial.set(v,rpm);
             put(speed,digits);
+            boolean readingsVisible=prefs.getBoolean("obd_bar",true);
             for(int i=0;i<keys.size();i++){
                 String k=keys.get(i), val=value(k);
                 String txt=pulseLabel(k)+" "+val;
-                boolean visible=prefs.getBoolean("obd_bar",true);
-                readings[i].setVisibility(visible?View.VISIBLE:View.INVISIBLE);
-                ((View)readings[i].getTag()).setVisibility(visible?View.VISIBLE:View.INVISIBLE);
+                View cell=(View)readings[i].getParent();
+                cell.setVisibility(readingsVisible?View.VISIBLE:View.INVISIBLE);
+                cell.setContentDescription(txt);
                 put(readings[i],readings[i].getPaint().measureText(txt)>readings[i].getWidth()&&!"—".equals(val)?val:txt);
             }
             for(int i=0;i<3;i++)put(side[i],pulseLabel(extra[i])+(i==0?(expanded?"  ▾":"  ▴"):"")+"\n"+value(extra[i]));
@@ -349,6 +390,7 @@
                 for(int i=0;i<6;i++)put(big[i],pulseLabel(detail[i])+"\n"+value(detail[i]));
             }
             if(tick++%4==0){
+                refreshNavigationButton();
                 syncVolume();
                 Weather.Now n=prefs.getBoolean("weather_on",true)?weatherNow:null;
                 put(wx,n==null?"—°":Math.round(n.temp)+"°");
