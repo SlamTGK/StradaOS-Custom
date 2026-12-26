@@ -1,0 +1,73 @@
+diff --git a/app/src/main/java/com/stradaos/launcher/Main.java b/app/src/main/java/com/stradaos/launcher/Main.java
+--- a/app/src/main/java/com/stradaos/launcher/Main.java
++++ b/app/src/main/java/com/stradaos/launcher/Main.java
+@@ -1636,2 +1636,3 @@
+     public void onBackPressed() {
++        if (pulse != null && pulse.hideCluster()) return;
+         if (welcome != null) { welcome.skip(); return; }   // 2.38: Atrás salta la bienvenida
+@@ -1803,2 +1804,3 @@
++    // PULSE_MODULE
+     private void build(int W, int H) {
+         winBtn = null;
+@@ -1855,2 +1857,5 @@
+         premium = premiumActive();
++        pulse = null;
++        pulseOn = W >= H * 1.35f && prefs.getBoolean("pulse_enabled", true);
++        if (pulseOn) { premium = sideDock = compactDock = false; noDock = true; }
+         Prem.style = premium ? prefs.getString("premium_theme", Aurora.ID) : Aurora.ID;
+@@ -1908,2 +1913,7 @@
+         if (premium) premiumMetrics(); else layoutColumns();
++        if (pulseOn) {
++            ex = W / s - dw;
++            boardH = dh = H / s;
++            mapX = mapY = 0; mapW = W / s; mapH = boardH;
++        }
+         getWindow().setBackgroundDrawable(new ColorDrawable(sim > 0 ? Color.BLACK : premium ? Prem.base(LIGHT) : BG));
+@@ -1958,2 +1968,3 @@
+-        if (premium) buildPremium();
++        if (pulseOn) { pulse = new Pulse(); pulse.buildPulse(); }
++        else if (premium) buildPremium();
+         else {
+@@ -3530,3 +3541,3 @@
+         final boolean crT = premium && Prem.cristal();
+-        final boolean carousel = !(premium && Prem.mirage()) && !crT && "both".equals(prefs.getString("center_card", "map"));
++        final boolean carousel = !pulseOn && !(premium && Prem.mirage()) && !crT && "both".equals(prefs.getString("center_card", "map"));
+         // Sport Cockpit: siempre con el carrusel (aunque sea de una página) para deslizar entre Cabina y Mapa
+@@ -3559,4 +3570,4 @@
+-        if (!(premium && Prem.faroFam())) card.addView(new MapView(this, s, crT ? 0 : 20 * s), new FrameLayout.LayoutParams(-1, -1));
++        if (!(premium && Prem.faroFam())) card.addView(new MapView(this, s, crT || pulseOn ? 0 : 20 * s), new FrameLayout.LayoutParams(-1, -1));
+-        if (!prefs.getBoolean("map_live", true)) { liveMap = null; seedLastLocation(); if (crT) return; buildAaCardRest(card); startCenterPager(); return; }
+-        liveMap = new LiveMapView(this, s, crT ? 0 : 20 * s);
++        if (!prefs.getBoolean("map_live", true)) { liveMap = null; seedLastLocation(); if (crT || pulseOn) return; buildAaCardRest(card); startCenterPager(); return; }
++        liveMap = new LiveMapView(this, s, crT || pulseOn ? 0 : 20 * s);
+         liveMap.soft = crT && SDK >= 21;
+@@ -3584,2 +3595,3 @@
+         seedLastLocation();
++        if (pulseOn) { liveMap.setOwnButtons(true); return; }
+         if (crT) return;   // Cristal pone lo suyo encima (buildCristal)
+@@ -17550,2 +17562,5 @@
+     private void catHome(LinearLayout body) {
++        LinearLayout pulseSection = section(body, "Strada Pulse");
++        row(pulseSection, "Strada Pulse", "Горизонтальный экран", prefs.getBoolean("pulse_enabled", true) ? "Вкл" : "Выкл",
++            new Runnable() { public void run() { pulseSettings(); } });
+         themeBanner(body);
+diff --git a/app/src/main/java/com/stradaos/launcher/ObdBar.java b/app/src/main/java/com/stradaos/launcher/ObdBar.java
+--- a/app/src/main/java/com/stradaos/launcher/ObdBar.java
++++ b/app/src/main/java/com/stradaos/launcher/ObdBar.java
+@@ -38,6 +38,7 @@
+     /** Datos que se pueden elegir, en el orden en que salen en Ajustes. */
+-    static final String[] KEYS = {"volt", "coolant", "cons", "avg", "rpm", "speed", "fuel", "oilt", "intake", "ambient", "load"};
++    static final String[] KEYS = {"volt", "coolant", "cons", "hour", "avg", "rpm", "speed", "fuel", "oilt", "intake", "ambient", "load"};
+ 
+     /** Nombre (en español; se traduce al mostrarlo) de cada dato. */
+     static String label(String key) {
++        if ("hour".equals(key)) return "Расход в час";
+         if ("volt".equals(key)) return "Batería";
+@@ -57,2 +58,3 @@
+     static String icon(String key) {
++        if ("hour".equals(key)) return "local_gas_station";
+         if ("volt".equals(key)) return "battery_charging_full";
+@@ -71,2 +73,3 @@
+     static Obd.Sensor sensor(String key) {
++        if ("hour".equals(key)) return Obd.FUEL_H;
+         if ("volt".equals(key)) return Obd.VOLT;

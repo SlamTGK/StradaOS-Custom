@@ -77,6 +77,22 @@ try {
             & git -C $source apply $patch.FullName
             if ($LASTEXITCODE -ne 0) { throw "Could not apply $($patch.Name)." }
         }
+        # Вставляем внутренний класс без расширения доступа к полям Main.
+        $mainFile = Join-Path $source 'app/src/main/java/com/stradaos/launcher/Main.java'
+        $main = [IO.File]::ReadAllText($mainFile)
+        $marker = '// PULSE_MODULE'
+        if ([regex]::Matches($main, $marker).Count -ne 1) { throw 'Pulse integration point missing or ambiguous.' }
+        $pulse = [IO.File]::ReadAllText((Join-Path $repo 'mods/Pulse.java.inc'))
+        [IO.File]::WriteAllText($mainFile, $main.Replace($marker, $pulse), [Text.UTF8Encoding]::new($false))
+        $gradleFile = Join-Path $source 'app/build.gradle'
+        $gradle = [IO.File]::ReadAllText($gradleFile)
+        $versionLine = '(?m)^(\s*versionCode\s+)(\d+)(?=\s*$)'
+        if ([regex]::Matches($gradle, $versionLine).Count -ne 1) { throw 'Upstream versionCode missing or ambiguous.' }
+        $gradle = [regex]::Replace($gradle, $versionLine, {
+            param($match)
+            $match.Groups[1].Value + ([int]$match.Groups[2].Value + 1)
+        })
+        [IO.File]::WriteAllText($gradleFile, $gradle, [Text.UTF8Encoding]::new($false))
         $gradleArgs += '-PcustomPreview'
     }
 

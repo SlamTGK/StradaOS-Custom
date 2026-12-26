@@ -29,6 +29,7 @@ def serve_connection(connection, scenario_file):
             if scenario != "move":
                 moved = False
 
+            driving = scenario == "drive"
             if command == "04":
                 print(f"clear command: {scenario}", flush=True)
                 response = {"refuse": "7F0422", "unknown": "NODATA"}.get(scenario, "44")
@@ -38,24 +39,27 @@ def serve_connection(connection, scenario_file):
             elif command == "0101":
                 response = "410100000000" if cleared else "410181000000"
             elif command == "010D":
-                response = "410D14" if moved else "410D00"
+                response = "410D34" if driving else "410D14" if moved else "410D00"
             elif command.startswith("AT"):
-                response = {"ATZ": "ELM327 v1.5", "ATDPN": "3", "ATDP": "ISO9141-2"}.get(command, "OK")
+                response = {"ATZ": "ELM327 v1.5", "ATDPN": "3", "ATDP": "ISO9141-2", "ATRV": "14.1V"}.get(command, "OK")
             else:
                 response = {
-                    "0100": "410080180000",
-                    "010C": "410C0CD0",  # 820 rpm
+                    "0100": "4100983B8000" if driving else "410080180000",
+                    "0104": "41043D",
+                    "0105": "410580",
+                    "010C": "410C2170" if driving else "410C0CD0",  # 2140 / 820 rpm
+                    "010F": "410F48",
+                    "0110": "41100514",
                     "020200": "4202000711",
                     "020500": "42050082",
                     "07": "470000",
-                    "ATRV": "14.1V",
                 }.get(command, "NODATA")
             connection.sendall(f"{response}\r>".encode("ascii"))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("scenario_file", type=Path, help="ASCII file containing accept, move, drop, refuse or unknown")
+    parser.add_argument("scenario_file", type=Path, help="ASCII file containing drive, accept, move, drop, refuse or unknown")
     parser.add_argument("--port", type=int, default=35000)
     args = parser.parse_args()
     with socket.create_server(("127.0.0.1", args.port)) as listener:
