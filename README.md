@@ -2,7 +2,7 @@
 
 Персональная редакция [StradaOS](https://github.com/lordnordic-debug/StradaOS) для Android-магнитолы. Главная цель — создать собственный домашний экран с картой и показателями автомобиля и сохранить его при обновлениях лаунчера.
 
-**Тестовые сборки:** Custom.4 Preview для локальной установки и [Custom Auto в черновиках Releases](https://github.com/SlamTGK/StradaOS-Custom/releases). Обе включают Strada Pulse и устанавливаются отдельно друг от друга и от оригинала. [Как работает автоматический перенос](docs/updating.md).
+**Тестовые сборки:** Custom Preview для локальной установки и [Custom Auto в Releases](https://github.com/SlamTGK/StradaOS-Custom/releases). Обе включают Strada Pulse и устанавливаются отдельно друг от друга и от оригинала. [Как работает автоматический перенос](docs/updating.md).
 
 ## Что планируем
 

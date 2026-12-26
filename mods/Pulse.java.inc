@@ -5,7 +5,7 @@
     private long pulseLastAt, pulseTripMs;
     private float pulseLastKmh, pulseTripKm;
     private final String[] pulseStyles = {"Графит","Техно","Сканди","Сияние","Спорт"};
-    private final String[] pulseGauges = {"Скорость справа","Линейный тахометр","Дуга скорости","Дуга оборотов"};
+    private final String[] pulseGauges = {"Скорость справа","Линейный тахометр","Сегментная дуга оборотов","Дуга оборотов"};
     private final String[] pulseNames = {"АКБ","ОЖ","Расход","В час","Средний","Обороты","Скорость","Топливо","Масло","Впуск","Снаружи","Нагрузка"};
     private final String[] pulseDefaults = {"load","intake","fuel"};
     private static final String CUSTOM_REPO = "https://github.com/SlamTGK/StradaOS-Custom";
@@ -35,7 +35,8 @@
         String[] actions = {prefs.getBoolean("pulse_enabled",true) ? "Вернуть штатную тему" : "Включить Strada Pulse",
             "Оформление", "Вид приборов", "Цвет по скорости: " + (prefs.getBoolean("pulse_color",true)?"вкл":"выкл"),
             "Панель OBD", "Карточка слева: " + (prefs.getBoolean("pulse_extra",true)?"вкл":"выкл"),
-            "Датчик 1","Датчик 2","Датчик 3","Настройки StradaOS"};
+            "Датчик 1","Датчик 2","Датчик 3","Настройки StradaOS",
+            "Поправка скорости OBD: "+prefs.getInt("pulse_obd_offset",0)+" км/ч"};
         new android.app.AlertDialog.Builder(this).setTitle("Strada Pulse").setItems(actions,(d,i)->{
             SharedPreferences.Editor e=prefs.edit();
             if(i==0 || i==3 || i==5) {
@@ -43,6 +44,15 @@
                 pulseSave(e.putBoolean(key,!prefs.getBoolean(key,true)));
             } else if(i==4) openObdBarSettings();
             else if(i==9) openSettings();
+            else if(i==10){
+                String[] offsets=new String[31];
+                for(int n=-15;n<=15;n++)offsets[n+15]=n==0?"Без поправки":(n>0?"+":"")+n+" км/ч";
+                new android.app.AlertDialog.Builder(this).setTitle("Поправка OBD · только спидометр Pulse")
+                    .setSingleChoiceItems(offsets,15+prefs.getInt("pulse_obd_offset",0),(dialog,n)->{
+                        dialog.dismiss();
+                        pulseSave(e.putInt("pulse_obd_offset",n-15));
+                    }).setNegativeButton("Отмена",null).show();
+            }
             else {
                 String[] labels=i==1?pulseStyles:i==2?pulseGauges:pulseNames;
                 new android.app.AlertDialog.Builder(this).setTitle(actions[i]).setItems(labels,(dialog,n)->{
@@ -69,7 +79,7 @@
         final GradientDrawable playBg=round(accent,24);
         final String unit=useMph()?"mph":"км/ч";
         FrameLayout cluster, sensorBox;
-        TextView search, speed, largeSpeed, rev, trip1, trip2, bigTrip, wx, mute;
+        TextView search, speed, largeSpeed, rev, trip1, trip2, bigTrip, wx, mute, origin, fullUnit, miniRev;
         ImageView wxIcon;
         Meter meter, dial, fullDial;
         int tone=0, previous=1, tick;
@@ -115,7 +125,7 @@
             dashboard();
             layer.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
                 public void onViewAttachedToWindow(View v){ h.post(Pulse.this); }
-                public void onViewDetachedFromWindow(View v){ h.removeCallbacks(Pulse.this); }
+                public void onViewDetachedFromWindow(View v){ h.removeCallbacks(Pulse.this); h.removeCallbacks(volumeStep); }
             });
             if(layer.getWindowToken()!=null) h.post(this);
             refresh();
@@ -264,26 +274,53 @@
             place(f,volume,x+204,14,118,56);
             volume.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
                 public void onProgressChanged(android.widget.SeekBar b,int v,boolean user){if(user)setVolume(v);}
-                public void onStartTrackingTouch(android.widget.SeekBar b){}
-                public void onStopTrackingTouch(android.widget.SeekBar b){}
+                public void onStartTrackingTouch(android.widget.SeekBar b){dragging=true;}
+                public void onStopTrackingTouch(android.widget.SeekBar b){dragging=false;syncVolume();}
             });
             mute.setOnClickListener(v->setVolume(volume.getProgress()>0?0:previous));
-            speed=label(f,"—",x+322,3,131,mode==0?78:53,mode==0?43:36,true);
+            speed=label(f,"—",x+322,0,84,54,41,true);
             speed.setOnClickListener(v->showCluster());
+            label(f,unit,x+406,6,44,23,14,false);
+            origin=label(f,"",x+406,27,44,20,13,false);
+            miniRev=label(f,"—",x+322,49,130,24,15,true);
             dial=new Meter(true);
             place(f,dial,x+322,0,156,84);
             trip1=label(f,"",x+484,10,166,30,14,true);
             trip2=label(f,"",x+484,43,166,30,14,false);
         }
+        boolean dragging;
+        int volumeTarget=-1, lastStep=-1, stepsLeft;
+        // Как у штатных кнопок: один шаг, затем проверка ответа магнитолы.
+        final Runnable volumeStep=new Runnable(){
+            public void run(){
+                if(pulse!=Pulse.this || !resumed || !layer.isShown()){volumeTarget=lastStep=-1;return;}
+                int current=audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+                boolean stalled=(current==lastStep || stepsLeft--<=0) && current!=volumeTarget;
+                if(!stalled && current!=volumeTarget && volumeTarget>=0){
+                    try {
+                        lastStep=current;
+                        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,
+                            volumeTarget>current?AudioManager.ADJUST_RAISE:AudioManager.ADJUST_LOWER,0);
+                        h.postDelayed(this,65);
+                        return;
+                    } catch(SecurityException ex){stalled=true;}
+                }
+                volumeTarget=lastStep=-1;
+                syncVolume();
+                if(stalled && !dragging)toast("Магнитола не подтвердила изменение громкости");
+            }
+        };
         void setVolume(int v){
-            try { audio.setStreamVolume(AudioManager.STREAM_MUSIC,v,0); }
-            catch(SecurityException ex){toast("Громкость регулируется магнитолой");}
-            syncVolume();
+            boolean idle=volumeTarget<0;
+            volumeTarget=v;
+            stepsLeft=volume.getMax()+1;
+            if(idle)volumeStep.run();
         }
         void syncVolume(){
             int v=audio.getStreamVolume(AudioManager.STREAM_MUSIC);
-            if(v>0)previous=v;
-            if(!volume.isPressed())volume.setProgress(v);
+            if(v>0 && volumeTarget<0)previous=v;
+            if(!dragging && volumeTarget<0)volume.setProgress(v);
+            else v=volumeTarget>=0?volumeTarget:volume.getProgress();
             put(mute,v==0?"Выкл":Math.round(100f*v/Math.max(1,volume.getMax()))+"%");
         }
         void dashboard(){
@@ -296,7 +333,7 @@
             fullDial=new Meter(false,true);
             place(cluster,fullDial,(w-d)/2,(height-d)/2,d,d);
             largeSpeed=label(cluster,"",w*.29f,height/2-112,w*.42f,148,115,true);
-            label(cluster,unit,w*.3f,height/2+35,w*.4f,32,21,false);
+            fullUnit=label(cluster,unit,w*.3f,height/2+35,w*.4f,32,21,false);
             rev=label(cluster,"",w*.3f,height/2+84,w*.4f,43,24,true);
             for(int i=0;i<6;i++){
                 TextView v=big[i]=label(cluster,"",i<3?28:w*.73f,76+(i%3)*(height-162)/3,w*.24f,(height-192)/3,20,true);
@@ -355,14 +392,19 @@
                 pulseTripMs+=elapsed;
             }
             pulseLastKmh=km; pulseLastAt=now;
-            float conv=useMph()?km*.621371f:km;
+            String src=Float.isNaN(km)?"":Float.isNaN(ob)?"GPS":"OBD";
+            put(origin,src);
+            put(fullUnit,src.isEmpty()?unit:unit+" · "+src);
+            // Сохраняем ноль и плавно вводим поправку до 20 км/ч. Данные ЭБУ не меняем.
+            float shown=Float.isNaN(ob)?km:km+prefs.getInt("pulse_obd_offset",0)*Math.min(1f,km/20f);
+            float conv=useMph()?shown*.621371f:shown;
             int v=Float.isNaN(km)?-1:km<2?0:Math.max(0,Math.round(Float.isNaN(ob)?speedFix(conv):conv));
             String digits=v<0?"—":Integer.toString(v);
             int color=v<=0||!prefs.getBoolean("pulse_color",true)?accent:
                 km<40?(LIGHT?0xff916914:0xffd5ba78):km<=60?(LIGHT?0xff327459:0xff87c3a5):
                 km<70?(LIGHT?0xff985b2a:0xffd5a078):(LIGHT?0xffa24949:0xffd48b88);
             if(color!=tone){
-                tone=color;playBg.setColor(tone);rev.setTextColor(tone);
+                tone=color;playBg.setColor(tone);
                 int tint=(tone&0xffffff)|0xff000000;
                 int surface=tone==accent?base:Color.rgb((Color.red(base)*93+Color.red(tint)*7)/100,
                     (Color.green(base)*93+Color.green(tint)*7)/100,(Color.blue(base)*93+Color.blue(tint)*7)/100);
@@ -371,6 +413,8 @@
             }
             boolean hasRpm=!"—".equals(ObdBar.value("rpm"));
             int rpm=hasRpm?Math.round(Obd.RPM.value):-1;
+            String rpmText=(rpm<0?"—":String.valueOf(rpm))+" об/мин";
+            put(miniRev,rpmText);
             if(meter!=null)meter.set(v,rpm);
             dial.set(v,rpm);
             put(speed,digits);
@@ -386,7 +430,7 @@
             for(int i=0;i<3;i++)put(side[i],pulseLabel(extra[i])+(i==0?(expanded?"  ▾":"  ▴"):"")+"\n"+value(extra[i]));
             if(cluster.getVisibility()==View.VISIBLE){
                 fullDial.set(v,rpm);
-                put(largeSpeed,digits);put(rev,(rpm<0?"—":String.valueOf(rpm))+" об/мин");
+                put(largeSpeed,digits);put(rev,rpmText);
                 for(int i=0;i<6;i++)put(big[i],pulseLabel(detail[i])+"\n"+value(detail[i]));
             }
             if(tick++%4==0){
@@ -412,6 +456,7 @@
             h.postDelayed(this,resumed?250:1000);
         }
         final class Meter extends View {
+            final android.graphics.RectF tachArc=new android.graphics.RectF(29,-18,149,102);
             final boolean small, full;
             final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
             int velocity=-2,rpm=-2,ink;
@@ -436,22 +481,20 @@
                 }
                 p.setTextSize(13);p.setColor(MUTED);
                 if(small){
-                    c.drawText(unit,mode==0?111:65,mode==0?54:65,p);
-                    if(mode==0||mode==1){
-                        if(rpm<0){c.drawText("—",mode==0?144:133,48,p);return;}
-                        for(int i=0;i<14;i++){
-                            p.setColor(i*500<rpm?ink:0x408090a3);
-                            if(mode==0)c.drawRect(137,67-4*i,151,70-4*i,p);
-                            else c.drawRect(114+3*i,51,116+3*i,69,p);
-                        }
-                    }else{
-                        p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(4);
-                        p.setColor(0x508090a3);
-                        android.graphics.RectF oval=new android.graphics.RectF(10,5,121,116);
-                        c.drawArc(oval,180,180,false,p);p.setColor(ink);
-                        c.drawArc(oval,180,180*Math.max(0,Math.min(1,mode==2?velocity/220f:rpm/7000f)),false,p);
-                        p.setStyle(android.graphics.Paint.Style.FILL);
+                    if(rpm<0)return;
+                    int active=LIGHT?0xff147864:0xff77cfc0;
+                    if(mode>=2){p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(5);}
+                    for(int i=0;mode!=3 && i<35;i++){
+                        p.setColor(i*200<rpm?active:0x408090a3);
+                        if(mode==0)c.drawRect(137,75-2*i,151,76.5f-2*i,p);
+                        else if(mode==1)c.drawRect(7+4*i,73,10+4*i,81,p);
+                        else if(mode==2)c.drawArc(tachArc,35-2*i,1.5f,false,p);
                     }
+                    if(mode==3){
+                        p.setColor(0x408090a3);c.drawArc(tachArc,36,-70,false,p);
+                        p.setColor(active);c.drawArc(tachArc,36,-70*Math.min(1,rpm/7000f),false,p);
+                    }
+                    p.setStyle(android.graphics.Paint.Style.FILL);
                     return;
                 }
                 int low=Math.max(0,velocity-100);
