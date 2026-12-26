@@ -19,7 +19,7 @@ diff --git a/app/build.gradle b/app/build.gradle
 -            manifestPlaceholders = [appLabel: play ? 'StradaOS Play Prueba' : 'StradaOS Prueba']
 -            if (ksPath) signingConfig signingConfigs.release
 +            applicationIdSuffix customPreview ? '.custom.preview' : '.debug'
-+            versionNameSuffix customPreview ? '-Custom.5-preview' : '-prueba'
++            versionNameSuffix customPreview ? '-Custom.6-preview' : '-prueba'
 +            manifestPlaceholders = [appLabel: customPreview ? 'StradaOS Custom Preview'
 +                : (play ? 'StradaOS Play Prueba' : 'StradaOS Prueba')]
 +            if (ksPath && !customPreview) signingConfig signingConfigs.release

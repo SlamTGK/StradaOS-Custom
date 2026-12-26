@@ -96,13 +96,13 @@ try {
         $gradleFile = Join-Path $source 'app/build.gradle'
         $gradle = [IO.File]::ReadAllText($gradleFile)
         if ($Variant -eq 'Auto') {
-            $gradle = $gradle.Replace('.custom.preview', '.custom.auto').Replace('StradaOS Custom Preview', 'StradaOS Custom Auto').Replace('-Custom.5-preview', '-Custom.5-auto')
+            $gradle = $gradle.Replace('.custom.preview', '.custom.auto').Replace('StradaOS Custom Preview', 'StradaOS Custom Auto').Replace('-Custom.6-preview', '-Custom.6-auto')
         }
         $versionLine = '(?m)^(\s*versionCode\s+)(\d+)(?=\s*$)'
         if ([regex]::Matches($gradle, $versionLine).Count -ne 1) { throw 'Upstream versionCode missing or ambiguous.' }
         $gradle = [regex]::Replace($gradle, $versionLine, {
             param($match)
-            $match.Groups[1].Value + ([int]$match.Groups[2].Value + 3)
+            $match.Groups[1].Value + ([int]$match.Groups[2].Value + 4)
         })
         [IO.File]::WriteAllText($gradleFile, $gradle, [Text.UTF8Encoding]::new($false))
         $gradleArgs += '-PcustomPreview'

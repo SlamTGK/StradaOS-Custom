@@ -5,7 +5,7 @@
     private long pulseLastAt, pulseTripMs;
     private float pulseLastKmh, pulseTripKm;
     private final String[] pulseStyles = {"Графит","Техно","Сканди","Сияние","Спорт"};
-    private final String[] pulseGauges = {"Скорость справа","Линейный тахометр","Сегментная дуга оборотов","Дуга оборотов"};
+    private final String[] pulseGauges = {"Двойная","Авиационная","Сегментная","Градиентная","Стрелочная","Классическая"};
     private final String[] pulseNames = {"АКБ","ОЖ","Расход","В час","Средний","Обороты","Скорость","Топливо","Масло","Впуск","Снаружи","Нагрузка"};
     private final String[] pulseDefaults = {"load","intake","fuel"};
     private static final String CUSTOM_REPO = "https://github.com/SlamTGK/StradaOS-Custom";
@@ -33,7 +33,7 @@
     }
     private void pulseSettings() {
         String[] actions = {prefs.getBoolean("pulse_enabled",true) ? "Вернуть штатную тему" : "Включить Strada Pulse",
-            "Оформление", "Вид приборов", "Цвет по скорости: " + (prefs.getBoolean("pulse_color",true)?"вкл":"выкл"),
+            "Оформление", "Шкала скорости", "Цвет по скорости: " + (prefs.getBoolean("pulse_color",true)?"вкл":"выкл"),
             "Панель OBD", "Карточка слева: " + (prefs.getBoolean("pulse_extra",true)?"вкл":"выкл"),
             "Датчик 1","Датчик 2","Датчик 3","Настройки StradaOS",
             "Поправка скорости OBD: "+prefs.getInt("pulse_obd_offset",0)+" км/ч"};
@@ -53,10 +53,15 @@
                         pulseSave(e.putInt("pulse_obd_offset",n-15));
                     }).setNegativeButton("Отмена",null).show();
             }
-            else {
-                String[] labels=i==1?pulseStyles:i==2?pulseGauges:pulseNames;
+            else if(i==2){
+                new android.app.AlertDialog.Builder(this).setTitle(actions[i])
+                    .setSingleChoiceItems(pulseGauges,prefs.getInt("pulse_scale",5),(dialog,n)->{
+                        dialog.dismiss();pulseSave(e.putInt("pulse_scale",n));
+                    }).show();
+            } else {
+                String[] labels=i==1?pulseStyles:pulseNames;
                 new android.app.AlertDialog.Builder(this).setTitle(actions[i]).setItems(labels,(dialog,n)->{
-                    if(i<3) e.putInt(i==1?"pulse_style":"pulse_gauge",n);
+                    if(i==1) e.putInt("pulse_style",n);
                     else e.putString("pulse_sensor"+(i-6),ObdBar.KEYS[n]);
                     pulseSave(e);
                 }).show();
@@ -65,8 +70,8 @@
     }
 
     private final class Pulse implements Runnable {
-        final int style=prefs.getInt("pulse_style",0), mode=prefs.getInt("pulse_gauge",0);
-        final int base=LIGHT?0xfffafafa:new int[]{0xff242a32,0xff071a25,0xff1c2939,0xff202947,0xff17181c}[style];
+        final int style=prefs.getInt("pulse_style",0), mode=prefs.getInt("pulse_scale",5);
+        final int base=LIGHT?0xfffafafa:new int[]{0xff181c23,0xff071a25,0xff1c2939,0xff202947,0xff17181c}[style];
         final int accent=LIGHT?0xff356281:new int[]{0xffffb96a,0xff71ccdd,0xffffb366,0xff78d7b5,0xfff6876c}[style];
         final float radius=new int[]{22,10,18,24,13}[style];
         final float w=mapW, height=boardH, bottom=height-98;
@@ -76,7 +81,16 @@
         final String[] extra=new String[3];
         final FrameLayout layer=new FrameLayout(Main.this);
         final android.widget.SeekBar volume=new android.widget.SeekBar(Main.this);
-        final GradientDrawable playBg=round(accent,24);
+        final GradientDrawable playBg=round(LIGHT?0xff147864:0xff55d685,26);
+        TextView weekday, calendarDate;
+        long dateMinute=-1;
+        String lastTime="";
+        void fitLabel(TextView view,float size){
+            float room=view.getLayoutParams().width-2*s;
+            float measured=view.getPaint().measureText(view.getText().toString());
+            if(measured>0)view.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                Math.min(size*s,view.getTextSize()*room/measured));
+        }
         final String unit=useMph()?"mph":"км/ч";
         FrameLayout cluster, sensorBox;
         TextView search, speed, largeSpeed, rev, trip1, trip2, bigTrip, wx, mute, origin, fullUnit, miniRev;
@@ -133,9 +147,13 @@
         void header(){
             float width=w-32;
             FrameLayout f=box(16,14,width,56);
-            timeTv=label(f,"",4,0,90,56,19,true);
+            timeTv=label(f,"",5,0,97,56,32,true);
+            weekday=label(f,"",106,7,78,24,14,true);
+            calendarDate=label(f,"",106,29,78,20,12,false);
+            weekday.setGravity(Gravity.CENTER_VERTICAL);
+            calendarDate.setGravity(Gravity.CENTER_VERTICAL);
             dateTv=tv("",12,TEXT,false); greetTv=tv("",12,TEXT,false);
-            search=label(f,"",96,9,124,38,14,true);
+            search=label(f,"",184,9,124,38,13,true);
             search.setBackground(round(LIGHT?0x10000000:0x16ffffff,15));
             search.setOnClickListener(v->{
                 if(internalNavigation())openNavSearch();
@@ -145,17 +163,19 @@
                 pickFor("nav_app","Navegación",this::refreshNavigationButton);
                 return true;
             });
-            float cell=(width-402)/4;
+            float cell=(width-490)/4, left=316;
             for(int i=0;i<4;i++){
+                float slot=cell+(i==1?28:i==0||i==2?-14:0);
                 FrameLayout reading=new FrameLayout(Main.this);
-                place(f,reading,228+i*cell,1,cell,54);
+                place(f,reading,left,1,slot,54);
+                left+=slot;
                 ImageView ic=image(reading,"speed",2,18,18,TEXT);
-                TextView t=readings[i]=label(reading,"",22,0,cell-24,54,13,true);
+                TextView t=readings[i]=label(reading,"",22,0,slot-24,54,12,true);
                 t.setGravity(Gravity.CENTER_VERTICAL);
                 t.setTag(ic);
                 reading.setOnClickListener(v->openVehiclePanel());
             }
-            for(float x:new float[]{224,width-171}){
+            for(float x:new float[]{312,width-171}){
                 View line=new View(Main.this); line.setBackgroundColor(0x508091a5);
                 place(f,line,x,15,Math.max(1,1/s),26);
             }
@@ -219,14 +239,12 @@
                 v.setLayoutParams(p);
             });
             sensorBox.setOnLongClickListener(v->{pulseSettings();return true;});
-            if(mode==0) {
-                FrameLayout f=box(w-86,84,70,bottom-100);
-                meter=new Meter(false);
-                place(f,meter,0,0,70,bottom-100);
-                f.setOnClickListener(v->showCluster());
-            }
+            FrameLayout f=box(w-86,84,70,bottom-100);
+            meter=new Meter(false);
+            place(layer,meter,w-(mode==4?176:86),84,mode==4?160:70,bottom-100);
+            f.setOnClickListener(v->showCluster());
             if(liveMap!=null){
-                FrameLayout zoom=box(w-(mode==0?152:70),bottom-167,54,151);
+                FrameLayout zoom=box(w-(mode==4?242:152),mode==4?84:bottom-167,54,151);
                 for(int i=0;i<3;i++){
                     final int n=i;
                     View v=i==2?image(zoom,"my_location",15,113,24,TEXT):label(zoom,i==0?"+":"−",0,i*50,54,50,27,true);
@@ -235,7 +253,7 @@
             }
         }
         void player(){
-            float width=w-32, x=width-660;
+            float width=w-32, x=width-788;
             FrameLayout f=box(16,bottom,width,84);
             FrameLayout song=new FrameLayout(Main.this);
             place(f,song,0,0,x,84);
@@ -263,30 +281,33 @@
                 }
             });
             for(int i=0;i<3;i++){
-                ImageView b=image(f,new String[]{"skip_previous","play_arrow","skip_next"}[i],x+i*53,18,48,i==1?base:TEXT);
-                int p=(int)(11*s); b.setPadding(p,p,p,p);
+                ImageView b=icon(new String[]{"skip_previous","play_arrow","skip_next"}[i],28);
+                b.setColorFilter(i==1?base:TEXT);
+                place(f,b,x+(i==0?0:i==1?48:132),17,i==1?84:48,50);
+                int p=(int)((i==1?9:12)*s); b.setPadding(p,p,p,p);
                 b.setOnClickListener(i==0?prev:i==2?next:mediaClick(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
                 if(i==1){playIc=b;b.setBackground(playBg);}
             }
             renderTrack();
-            mute=label(f,"",x+158,16,49,52,14,true);
+            mute=label(f,"",x+180,16,43,52,12,true);
             volume.setMax(audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
-            place(f,volume,x+204,14,118,56);
+            place(f,volume,x+223,14,155,56);
             volume.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
                 public void onProgressChanged(android.widget.SeekBar b,int v,boolean user){if(user)setVolume(v);}
                 public void onStartTrackingTouch(android.widget.SeekBar b){dragging=true;}
                 public void onStopTrackingTouch(android.widget.SeekBar b){dragging=false;syncVolume();}
             });
             mute.setOnClickListener(v->setVolume(volume.getProgress()>0?0:previous));
-            speed=label(f,"—",x+322,0,84,54,41,true);
+            View divider=new View(Main.this);divider.setBackgroundColor(0x708091a5);
+            place(f,divider,x+386,19,Math.max(1,1/s),46);
+            speed=label(f,"—",x+394,0,116,64,50,true);
             speed.setOnClickListener(v->showCluster());
-            label(f,unit,x+406,6,44,23,14,false);
-            origin=label(f,"",x+406,27,44,20,13,false);
-            miniRev=label(f,"—",x+322,49,130,24,15,true);
+            origin=label(f,"",x+394,59,116,21,13,false);
+            miniRev=label(f,"—",x+510,12,116,34,17,true);
             dial=new Meter(true);
-            place(f,dial,x+322,0,156,84);
-            trip1=label(f,"",x+484,10,166,30,14,true);
-            trip2=label(f,"",x+484,43,166,30,14,false);
+            place(f,dial,x+510,48,116,20);
+            trip1=label(f,"",x+630,10,152,30,14,true);
+            trip2=label(f,"",x+630,43,152,30,14,false);
         }
         boolean dragging;
         int volumeTarget=-1, lastStep=-1, stepsLeft;
@@ -393,7 +414,7 @@
             }
             pulseLastKmh=km; pulseLastAt=now;
             String src=Float.isNaN(km)?"":Float.isNaN(ob)?"GPS":"OBD";
-            put(origin,src);
+            put(origin,src.isEmpty()?unit:unit+" · "+src);
             put(fullUnit,src.isEmpty()?unit:unit+" · "+src);
             // Сохраняем ноль и плавно вводим поправку до 20 км/ч. Данные ЭБУ не меняем.
             float shown=Float.isNaN(ob)?km:km+prefs.getInt("pulse_obd_offset",0)*Math.min(1f,km/20f);
@@ -404,7 +425,7 @@
                 km<40?(LIGHT?0xff916914:0xffd5ba78):km<=60?(LIGHT?0xff327459:0xff87c3a5):
                 km<70?(LIGHT?0xff985b2a:0xffd5a078):(LIGHT?0xffa24949:0xffd48b88);
             if(color!=tone){
-                tone=color;playBg.setColor(tone);
+                tone=color;
                 int tint=(tone&0xffffff)|0xff000000;
                 int surface=tone==accent?base:Color.rgb((Color.red(base)*93+Color.red(tint)*7)/100,
                     (Color.green(base)*93+Color.green(tint)*7)/100,(Color.blue(base)*93+Color.blue(tint)*7)/100);
@@ -415,7 +436,7 @@
             int rpm=hasRpm?Math.round(Obd.RPM.value):-1;
             String rpmText=(rpm<0?"—":String.valueOf(rpm))+" об/мин";
             put(miniRev,rpmText);
-            if(meter!=null)meter.set(v,rpm);
+            meter.set(v,rpm);
             dial.set(v,rpm);
             put(speed,digits);
             boolean readingsVisible=prefs.getBoolean("obd_bar",true);
@@ -434,6 +455,20 @@
                 for(int i=0;i<6;i++)put(big[i],pulseLabel(detail[i])+"\n"+value(detail[i]));
             }
             if(tick++%4==0){
+                if(!TextUtils.equals(timeTv.getText(),lastTime)){
+                    lastTime=timeTv.getText().toString();
+                    fitLabel(timeTv,32);
+                }
+                long minute=System.currentTimeMillis()/60000;
+                if(dateMinute!=minute){
+                    dateMinute=minute;
+                    Date date=new Date();
+                    String day=I18n.sdf("EEEE").format(date);
+                    put(weekday,day.substring(0,1).toUpperCase(I18n.loc)+day.substring(1));
+                    put(calendarDate,I18n.sdf("d MMM").format(date));
+                    fitLabel(weekday,14);
+                    fitLabel(calendarDate,12);
+                }
                 refreshNavigationButton();
                 syncVolume();
                 Weather.Now n=prefs.getBoolean("weather_on",true)?weatherNow:null;
@@ -456,15 +491,31 @@
             h.postDelayed(this,resumed?250:1000);
         }
         final class Meter extends View {
-            final android.graphics.RectF tachArc=new android.graphics.RectF(29,-18,149,102);
+            final android.graphics.RectF rect=new android.graphics.RectF();
+            final android.graphics.Path arrow=new android.graphics.Path();
+            final int mint=LIGHT?0xff147864:0xff77e4c3, gold=LIGHT?0xff995800:0xffffc258;
+            final int track=0x408090a3, maximum=useMph()?100:160;
+            android.graphics.LinearGradient gradient;
             final boolean small, full;
             final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-            int velocity=-2,rpm=-2,ink;
+            int velocity=-2,rpm=-2,ink,limit;
             Meter(boolean mini){this(mini,false);}
             Meter(boolean mini,boolean large){super(Main.this);small=mini;full=large;p.setTextAlign(android.graphics.Paint.Align.CENTER);}
             void set(int v,int r){
-                if(v==velocity&&ink==tone&&(r==rpm||!small))return;
-                velocity=v;rpm=r;ink=tone;invalidate();
+                int next=small||full?0:limitShown();
+                if(v==velocity&&ink==tone&&next==limit&&(r==rpm||full||(!small&&mode!=0)))return;
+                velocity=v;rpm=r;ink=tone;limit=next;invalidate();
+            }
+            void bar(android.graphics.Canvas c,float left,float top,float right,float end,float radius,int color){
+                rect.set(left,top,right,end);p.setColor(color);
+                c.drawRoundRect(rect,radius,radius,p);
+            }
+            void number(android.graphics.Canvas c,String text,float x,float y,float size,int color,boolean bold){
+                p.setTextSize(size);p.setFakeBoldText(bold);p.setColor(color);
+                c.drawText(text,x,y-(p.ascent()+p.descent())/2,p);
+            }
+            protected void onSizeChanged(int x,int y,int oldX,int oldY){
+                gradient=null;
             }
             protected void onDraw(android.graphics.Canvas c){
                 c.scale(s,s);
@@ -479,37 +530,96 @@
                     p.setStyle(android.graphics.Paint.Style.FILL);
                     return;
                 }
-                p.setTextSize(13);p.setColor(MUTED);
                 if(small){
                     if(rpm<0)return;
-                    int active=LIGHT?0xff147864:0xff77cfc0;
-                    if(mode>=2){p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(5);}
-                    for(int i=0;mode!=3 && i<35;i++){
-                        p.setColor(i*200<rpm?active:0x408090a3);
-                        if(mode==0)c.drawRect(137,75-2*i,151,76.5f-2*i,p);
-                        else if(mode==1)c.drawRect(7+4*i,73,10+4*i,81,p);
-                        else if(mode==2)c.drawArc(tachArc,35-2*i,1.5f,false,p);
-                    }
-                    if(mode==3){
-                        p.setColor(0x408090a3);c.drawArc(tachArc,36,-70,false,p);
-                        p.setColor(active);c.drawArc(tachArc,36,-70*Math.min(1,rpm/7000f),false,p);
-                    }
-                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    for(int i=0;i<35;i++)
+                        bar(c,6+3*i,15-5*i/34f,8+3*i,20,0.6f,i*200<rpm?mint:track);
                     return;
                 }
-                int low=Math.max(0,velocity-100);
-                float k=(H-52)/160, pos=velocity<0?H/2:H-26-(velocity-low)*k;
-                pos=Math.max(26,pos);
-                for(int i=(low+1)/2*2;i<=low+160;i+=2){
-                    float y=H-26-(i-low)*k;
-                    p.setColor(i<=velocity?ink:0x6090a1ae);
-                    c.drawRect(10,y-1,i%20==0?23:16,y+1,p);
-                    if(i%20==0&&Math.abs(y-pos)>24){p.setColor(MUTED);c.drawText(""+i,46,y+4,p);}
+                drawScale(c,H);
+            }
+            void drawScale(android.graphics.Canvas c,float h){
+                boolean dual=mode==0, tape=mode==1, pointer=mode==4;
+                if(pointer)c.translate(90,0);
+                int span=tape?40:maximum;
+                int low=Math.max(0,Math.min(maximum-span,velocity-span/2));
+                float top=dual?34:tape?43:32, end=h-top, step=(end-top)/span;
+                float pos=end-(Math.min(maximum,Math.max(low,velocity))-low)*step;
+                float mark=end-(limit-low)*step;
+                boolean known=velocity>=0, hasLimit=limit>0;
+                boolean near=known&&Math.abs(mark-pos)<30;
+                if(dual){
+                    number(c,"SPEED",21,16,9,MUTED,false);
+                    number(c,"RPM",54,16,9,MUTED,false);
+                    bar(c,27,top,37,end,5,track);
+                    if(known)bar(c,27,pos,37,end,5,mint);
+                    float pitch=(end-top)/70;
+                    for(int i=0;i<70;i++)
+                        bar(c,49,end-(i+1)*pitch,60,end-(i+.32f)*pitch,1,
+                            rpm<=i*100?track:i>=55?gold:mint);
+                }else if(mode==2){
+                    for(int i=0;i<=span;i+=5){
+                        float y=end-i*step;
+                        bar(c,8,y-3.6f,28,y+3.6f,4,velocity>0&&i<=velocity?mint:track);
+                    }
+                }else if(mode==3){
+                    bar(c,12,top-6,26,end+6,7,track);
+                    if(known){
+                        if(gradient==null)gradient=new android.graphics.LinearGradient(0,end,0,top,
+                            new int[]{0xff48dccc,0xffffca65,0xffef8067},null,android.graphics.Shader.TileMode.CLAMP);
+                        p.setShader(gradient);
+                        bar(c,12,pos-5,26,end+6,7,mint);
+                        p.setShader(null);
+                    }
+                }else if(pointer||mode==5){
+                    float x=pointer?18:6;
+                    bar(c,x-1,top,x+1,end,1,track);
+                    if(known)bar(c,x-2,pos,x+2,end,2,mint);
                 }
-                if(velocity>=0){p.setColor(ink);c.drawRect(5,pos-2,26,pos+2,p);c.drawRect(5,pos,8,H-24,p);}
-                p.setColor(TEXT);p.setTextSize(17);p.setFakeBoldText(true);
-                c.drawText(velocity<0?"—":""+velocity,46,pos+4,p);
-                p.setFakeBoldText(false);p.setTextSize(11);p.setColor(MUTED);c.drawText(unit,46,pos+17,p);
+                int interval=tape?5:mode==3?40:20;
+                for(int i=low;i<=low+span;i++){
+                    float y=end-(i-low)*step;
+                    boolean major=i%interval==0;
+                    if(tape||((pointer||mode==5)&&i%5==0)){
+                        float x=pointer?18:10;
+                        bar(c,x,y-0.8f,x+(major?16:8),y+0.8f,0,tape?MUTED:i<=velocity?mint:track);
+                    }
+                    if(!major&&i!=maximum)continue;
+                    if(known&&!pointer&&Math.abs(y-pos)<(tape?30:21))continue;
+                    if(hasLimit&&Math.abs(y-mark)<22&&!near&&!pointer)continue;
+                    number(c,""+i,dual?13:47,y,dual?11:tape?16:13,MUTED,false);
+                }
+                if(hasLimit){
+                    // За пределами окна ленты и рядом с текущей скоростью лимит остаётся в шапке.
+                    boolean header=near||mark<top||mark>end;
+                    if(mark>=top&&mark<=end){
+                        if(mode==5)bar(c,4,mark-15,66,mark+15,3,0x30ffad21);
+                        bar(c,dual?26:5,mark-2,dual?39:27,mark+2,2,gold);
+                    }
+                    float lx=header?35:pointer?-15:dual?13:47;
+                    float ly=header?(dual?h-15:11):mark;
+                    if(pointer&&!header)bar(c,-31,ly-10,1,ly+10,5,base);
+                    if(tape&&!header){p.setColor(gold);c.drawCircle(lx,ly,14,p);p.setColor(base);c.drawCircle(lx,ly,12,p);}
+                    number(c,""+limit,lx,ly,header?12:dual?11:14,gold,true);
+                }
+                if(!known)return;
+                String digits=""+velocity;
+                if(pointer){
+                    arrow.rewind();arrow.moveTo(18,pos-13);arrow.lineTo(30,pos+10);
+                    arrow.lineTo(18,pos+6);arrow.lineTo(6,pos+10);arrow.close();
+                    p.setColor(mint);c.drawPath(arrow,p);
+                    bar(c,-86,pos-14,-3,pos+14,7,mint);
+                    bar(c,-85,pos-13,-4,pos+13,6,base);
+                    number(c,digits+" "+unit,-44,pos,14,TEXT,true);
+                }else if(tape){
+                    bar(c,3,pos-19,69,pos+19,8,mint);
+                    bar(c,5,pos-17,67,pos+17,7,base);
+                    number(c,digits,36,pos,26,mint,true);
+                }else{
+                    if(mode==2)bar(c,30,pos-11,66,pos+11,5,0x5564dcb1);
+                    bar(c,dual?24:5,pos-1.6f,dual?40:28,pos+1.6f,2,mode==3?TEXT:mint);
+                    number(c,digits,dual?12:47,pos,dual?13:17,TEXT,true);
+                }
             }
         }
     }
