@@ -77,7 +77,9 @@
         final float w=mapW, height=boardH, bottom=height-98;
         final AudioManager audio=(AudioManager)getSystemService(AUDIO_SERVICE);
         final List<GradientDrawable> panels=new ArrayList<>();
-        final TextView[] readings=new TextView[4], side=new TextView[3], big=new TextView[6];
+        final TextView[] readingNames=new TextView[4], readings=new TextView[4], side=new TextView[3], big=new TextView[6];
+        final ImageView[] readingIcons=new ImageView[4];
+        static final int READING_SIZE=21;
         final String[] extra=new String[3];
         final FrameLayout layer=new FrameLayout(Main.this);
         final android.widget.SeekBar volume=new android.widget.SeekBar(Main.this);
@@ -93,8 +95,8 @@
         }
         final String unit=useMph()?"mph":"км/ч";
         FrameLayout cluster, sensorBox;
-        TextView search, speed, largeSpeed, rev, trip1, trip2, bigTrip, wx, mute, origin, fullUnit, miniRev;
-        ImageView wxIcon;
+        TextView search, speed, largeSpeed, rev, trip1, trip2, bigTrip, wx, origin, fullUnit, miniRev;
+        ImageView wxIcon, mute;
         Meter meter, dial, fullDial;
         int tone=0, previous=1, tick;
         boolean expanded;
@@ -169,10 +171,10 @@
                 FrameLayout reading=new FrameLayout(Main.this);
                 place(f,reading,left,1,slot,54);
                 left+=slot;
-                ImageView ic=image(reading,"speed",2,18,18,TEXT);
-                TextView t=readings[i]=label(reading,"",22,0,slot-24,54,12,true);
-                t.setGravity(Gravity.CENTER_VERTICAL);
-                t.setTag(ic);
+                readingIcons[i]=image(reading,"speed",6,5,14,TEXT);
+                TextView name=readingNames[i]=label(reading,"",24,3,slot-28,18,13,false);
+                name.setGravity(Gravity.CENTER_VERTICAL);
+                readings[i]=label(reading,"",3,21,slot-8,31,READING_SIZE,true);
                 reading.setOnClickListener(v->openVehiclePanel());
             }
             for(float x:new float[]{312,width-171}){
@@ -289,9 +291,16 @@
                 if(i==1){playIc=b;b.setBackground(playBg);}
             }
             renderTrack();
-            mute=label(f,"",x+180,16,43,52,12,true);
+            mute=new ImageView(Main.this);
+            mute.setColorFilter(TEXT);
+            int mutePad=(int)(6*s);
+            mute.setPadding(mutePad,mutePad,mutePad,mutePad);
+            place(f,mute,x+180,16,34,52);
             volume.setMax(audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
-            place(f,volume,x+223,14,155,56);
+            volume.setContentDescription("Громкость мультимедиа");
+            int volumePad=Math.max(volume.getThumbOffset(),(int)(8*s));
+            volume.setPadding(volumePad,volume.getPaddingTop(),volumePad,volume.getPaddingBottom());
+            place(f,volume,x+214,14,170,56);
             volume.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
                 public void onProgressChanged(android.widget.SeekBar b,int v,boolean user){if(user)setVolume(v);}
                 public void onStartTrackingTouch(android.widget.SeekBar b){dragging=true;}
@@ -342,7 +351,11 @@
             if(v>0 && volumeTarget<0)previous=v;
             if(!dragging && volumeTarget<0)volume.setProgress(v);
             else v=volumeTarget>=0?volumeTarget:volume.getProgress();
-            put(mute,v==0?"Выкл":Math.round(100f*v/Math.max(1,volume.getMax()))+"%");
+            String action=v==0?"Восстановить звук":"Выключить звук";
+            if(!TextUtils.equals(mute.getContentDescription(),action)){
+                mute.setContentDescription(action);
+                mute.setImageResource(v==0?android.R.drawable.ic_lock_silent_mode:android.R.drawable.ic_lock_silent_mode_off);
+            }
         }
         void dashboard(){
             cluster=box(0,0,w,height);
@@ -386,7 +399,10 @@
                     continue;
                 }
                 String key=keys.get(i);
-                ImageView icon=(ImageView)text.getTag();
+                TextView name=readingNames[i];
+                put(name,pulseLabel(key));
+                fitLabel(name,13);
+                ImageView icon=readingIcons[i];
                 icon.setImageBitmap(asset("ic/"+ObdBar.icon(key)+".png"));
                 icon.setColorFilter(LIGHT?0xff42637c:"coolant".equals(key)?0xff77cfc0:"volt".equals(key)?0xff8cb5e0:0xffe6ba7a);
                 cell.setOnLongClickListener(v->{
@@ -421,15 +437,17 @@
             float conv=useMph()?shown*.621371f:shown;
             int v=Float.isNaN(km)?-1:km<2?0:Math.max(0,Math.round(Float.isNaN(ob)?speedFix(conv):conv));
             String digits=v<0?"—":Integer.toString(v);
-            int color=v<=0||!prefs.getBoolean("pulse_color",true)?accent:
-                km<40?(LIGHT?0xff916914:0xffd5ba78):km<=60?(LIGHT?0xff327459:0xff87c3a5):
-                km<70?(LIGHT?0xff985b2a:0xffd5a078):(LIGHT?0xffa24949:0xffd48b88);
+            boolean tinted=v>0&&prefs.getBoolean("pulse_color",true);
+            int color=!tinted?accent:
+                km<40?(LIGHT?0xff775000:0xffffd264):km<=60?(LIGHT?0xff146244:0xff63e5a6):
+                km<70?(LIGHT?0xff873e16:0xffffab63):(LIGHT?0xff912e39:0xffff828c);
             if(color!=tone){
                 tone=color;
-                int tint=(tone&0xffffff)|0xff000000;
-                int surface=tone==accent?base:Color.rgb((Color.red(base)*93+Color.red(tint)*7)/100,
-                    (Color.green(base)*93+Color.green(tint)*7)/100,(Color.blue(base)*93+Color.blue(tint)*7)/100);
+                int surface=!tinted?base:Color.rgb((Color.red(base)*82+Color.red(tone)*18)/100,
+                    (Color.green(base)*82+Color.green(tone)*18)/100,(Color.blue(base)*82+Color.blue(tone)*18)/100);
                 for(GradientDrawable bg:panels)bg.setColor(surface);
+                speed.setTextColor(tinted?tone:TEXT);
+                largeSpeed.setTextColor(tinted?tone:TEXT);
                 if(SDK>=21){volume.setProgressTintList(android.content.res.ColorStateList.valueOf(tone));volume.setThumbTintList(android.content.res.ColorStateList.valueOf(tone));}
             }
             boolean hasRpm=!"—".equals(ObdBar.value("rpm"));
@@ -442,11 +460,14 @@
             boolean readingsVisible=prefs.getBoolean("obd_bar",true);
             for(int i=0;i<keys.size();i++){
                 String k=keys.get(i), val=value(k);
-                String txt=pulseLabel(k)+" "+val;
-                View cell=(View)readings[i].getParent();
+                TextView reading=readings[i];
+                View cell=(View)reading.getParent();
                 cell.setVisibility(readingsVisible?View.VISIBLE:View.INVISIBLE);
-                cell.setContentDescription(txt);
-                put(readings[i],readings[i].getPaint().measureText(txt)>readings[i].getWidth()&&!"—".equals(val)?val:txt);
+                if(!TextUtils.equals(reading.getText(),val)){
+                    reading.setText(val);
+                    fitLabel(reading,READING_SIZE);
+                }
+                cell.setContentDescription(pulseLabel(k)+" "+val);
             }
             for(int i=0;i<3;i++)put(side[i],pulseLabel(extra[i])+(i==0?(expanded?"  ▾":"  ▴"):"")+"\n"+value(extra[i]));
             if(cluster.getVisibility()==View.VISIBLE){
