@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Strada Pulse · Макет настроек</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0d131a;color:#f1f6fa;font:clamp(14px,2vw,19px)/1.35 system-ui;margin:0}
+main{max-width:1000px;margin:auto;padding:1em}
+header,footer,label,section>div{display:flex;align-items:center;justify-content:space-between;gap:.7em}
+header,footer{padding:.55em 0}
+small,footer{color:#b3c2cd;font-size:.8em}
+article{display:grid;grid-template-columns:26% 1fr;gap:1em;margin:.6em 0}
+nav,section{display:grid;align-content:start;gap:.44em}
+section[hidden]{display:none}
+button,select,label,section>div{font:inherit;background:#1d2834;color:inherit;border:0;border-radius:.8em;padding:.75em;text-align:left;min-height:46px}
+button,select,input{cursor:pointer}
+select{padding:.3em;background:#2a3846;max-width:62%}
+button[aria-pressed=true],#save{background:#77e4c3;color:#0a2926;font-weight:650}
+input{width:1.45em;height:1.45em;accent-color:#77e4c3}
+output{font-variant-numeric:tabular-nums;color:#77e4c3}
+section button{background:#314252;text-align:center}
+@media(max-width:540px){article{grid-template-columns:1fr}nav{grid-template-columns:1fr 1fr}footer{flex-wrap:wrap}}
+</style>
+<main>
+<header><strong>STRADA PULSE</strong><small>Макет · изменения только до перезагрузки</small></header>
+<form>
+<article>
+<nav aria-label="Разделы">
+<button type="button">Оформление</button><button type="button">Приборы</button>
+<button type="button">Датчики</button><button type="button">Карта и звук</button>
+</nav>
+<section>
+<label>Стиль<select><option>Графит</option><option>Техно</option><option>Сканди</option><option>Сияние</option><option>Спорт</option></select></label>
+<label>Цвет по скорости<input type="checkbox" checked></label>
+<label>Насыщенность<select><option>Мягкая</option><option selected>Обычная</option><option>Яркая</option></select></label>
+<div aria-label="Пример цветов скорости"><b style="color:#ffd264">25</b><b style="color:#63e5a6">52</b><b style="color:#ffab63">65</b><b style="color:#ff828c">75 км/ч</b></div>
+</section>
+<section hidden>
+<label>Правая шкала<select><option>Двойная</option><option>Авиационная</option><option>Сегментная</option><option>Градиентная</option><option>Стрелочная</option><option selected>Классическая</option></select></label>
+<div>Поправка OBD <button type="button" id="less" aria-label="Уменьшить">−</button><output id="offset"></output><button type="button" id="more" aria-label="Увеличить">+</button></div>
+<button type="button" id="zero">Без поправки</button>
+<small id="example"></small>
+</section>
+<section hidden>
+<label>Верхняя панель OBD<input type="checkbox" checked></label>
+<div>Верх <small>ОЖ · Расход · АКБ · В час</small></div>
+<label>Карточка слева<input type="checkbox" checked></label>
+<div>Слева <small>Нагрузка · Впуск · Топливо</small></div>
+</section>
+<section hidden>
+<label>Кнопки масштаба<select><option>Слева</option><option>Справа</option></select></label>
+<label>Состояние GPS при потере связи<input type="checkbox" checked></label>
+<label>Крупные медиакнопки<input type="checkbox"></label>
+<small>Аппаратные кнопки и системный звук в макете не меняются.</small>
+</section>
+</article>
+<footer><button type="button" id="cancel">Отменить</button><span role="status">Пример для Chevrolet Aveo</span><button type="button" id="save">Применить</button></footer>
+</form>
+</main>
+<script>
+const buttons=document.querySelectorAll('nav button'), pages=document.querySelectorAll('section');
+buttons.forEach((b,i)=>b.onclick=()=>pages.forEach((p,j)=>{
+  p.hidden=i!==j;buttons[j].setAttribute('aria-pressed',String(i===j));
+}));
+buttons[0].click();
+const fields=[...document.querySelectorAll('input,select')], statusText=document.querySelector('[role=status]');
+let shift=0, saved;
+function adjust(n){
+  shift=Math.min(15,Math.max(-15,n));
+  document.querySelector('#offset').value=(shift>0?'+':'')+shift+' км/ч';
+  document.querySelector('#example').textContent=`Пример: ЭБУ 52 → на экране ${52+shift} км/ч. Показания GPS не меняются.`;
+}
+adjust(0);
+document.querySelector('#less').onclick=()=>adjust(shift-1);
+document.querySelector('#more').onclick=()=>adjust(shift+1);
+document.querySelector('#zero').onclick=()=>adjust(0);
+const prop=f=>f.type==='checkbox'?'checked':'value';
+const capture=()=>({shift,values:fields.map(f=>f[prop(f)])});
+saved=capture();
+document.querySelector('#save').onclick=()=>{saved=capture();statusText.textContent='Применено в макете'};
+document.querySelector('#cancel').onclick=()=>{
+  fields.forEach((f,i)=>f[prop(f)]=saved.values[i]);adjust(saved.shift);
+  statusText.textContent='Изменения отменены';
+};
+</script>
+</html>

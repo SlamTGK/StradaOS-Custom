@@ -36,6 +36,9 @@ def serve_connection(connection, scenario_file):
                 cleared = response == "44"
             elif command == "03":
                 response = "430000" if cleared else "430711"
+                # ISO 9141: только заголовок вместо списка кодов при подготовке копии.
+                if snapshot_started and scenario == "short":
+                    response = "43"
             elif command == "0101":
                 response = "410100000000" if cleared else "410181000000"
             elif command == "010D":
@@ -59,7 +62,7 @@ def serve_connection(connection, scenario_file):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("scenario_file", type=Path, help="ASCII file containing drive, accept, move, drop, refuse or unknown")
+    parser.add_argument("scenario_file", type=Path, help="ASCII file containing drive, accept, move, drop, short, refuse or unknown")
     parser.add_argument("--port", type=int, default=35000)
     args = parser.parse_args()
     with socket.create_server(("127.0.0.1", args.port)) as listener:

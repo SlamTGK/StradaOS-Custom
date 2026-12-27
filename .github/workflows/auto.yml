@@ -33,7 +33,7 @@ jobs:
           [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
           echo "StradaOS $tag: $sha" >> "$GITHUB_STEP_SUMMARY"
           releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | [.tag_name, (.assets | length)] | @tsv')
-          count=$(awk -v t="$tag-Custom.7-auto" '$1==t {print $2}' <<< "$releases")
+          count=$(awk -v t="$tag-Custom.8-auto" '$1==t {print $2}' <<< "$releases")
           if [[ -n "$count" ]]; then
             [[ "$count" == 2 ]] || { echo "::error::Неполный релиз: проверьте вложения вручную"; exit 1; }
             echo "Сборка уже есть в Releases." >> "$GITHUB_STEP_SUMMARY"
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: candidate
-          path: out/${{ needs.check.outputs.tag }}/Auto/StradaOS-*-Custom.7-auto.apk
+          path: out/${{ needs.check.outputs.tag }}/Auto/StradaOS-*-Custom.8-auto.apk
           if-no-files-found: error
           retention-days: 1
 
@@ -83,7 +83,7 @@ jobs:
         run: |
           set -euo pipefail
           tools="$ANDROID_HOME/build-tools/35.0.0"
-          version="${TAG#v}-Custom.7-auto"
+          version="${TAG#v}-Custom.8-auto"
           apk="StradaOS-$version.apk"
           key="$RUNNER_TEMP/auto.p12"
           trap 'rm -f "$key"' EXIT
@@ -97,7 +97,7 @@ jobs:
           "$tools/aapt" dump badging "$apk" > info.txt
           grep -F "package: name='com.stradaos.launcher.custom.auto' versionCode=" info.txt | grep -F "versionName='$version'"
           code=$(sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p" info.txt)
-          [[ "$code" =~ ^[0-9]+$ ]] && (( code >= 102 )) || exit 1
+          [[ "$code" =~ ^[0-9]+$ ]] && (( code >= 104 )) || exit 1
           sha256sum "$apk" > "$apk.sha256"
           echo "APK=$apk" >> "$GITHUB_ENV"
           echo "CODE=$code" >> "$GITHUB_ENV"
@@ -109,11 +109,11 @@ jobs:
           [[ $(gh api "repos/$GITHUB_REPOSITORY" --jq .private) == true ]]
           [[ $(gh api "repos/lordnordic-debug/StradaOS/commits/$TAG" --jq .sha) == "$SOURCE" ]]
           cat > notes.md <<EOF
-          Custom.7: крупнее показания OBD, длиннее ползунок громкости, насыщеннее тонировка по скорости. Вместо процентов — кнопка-динамик. Шесть боковых шкал доступны через шестерёнку → «Шкала скорости». Устанавливается поверх Custom.6 Auto.
+          Custom.8: масштаб и возврат к автомобилю слева от центра карты рядом с ярлыками во всех шести режимах Pulse. Устанавливается поверх Custom.7 Auto.
 
           - [StradaOS $TAG](https://github.com/lordnordic-debug/StradaOS/tree/$SOURCE) — $SOURCE
           - [Патчи и сборка](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA) — $GITHUB_SHA
           - Пакет: com.stradaos.launcher.custom.auto, versionCode: $CODE. Лицензия GPL-3.0.
           EOF
           gh release create "$TAG-Custom.7-auto" "$APK" "$APK.sha256" --repo "$GITHUB_REPOSITORY" \
-            --draft --prerelease --target "$GITHUB_SHA" --title "StradaOS ${TAG#v} Custom.7 Auto" --notes-file notes.md
+            --draft --prerelease --target "$GITHUB_SHA" --title "StradaOS ${TAG#v} Custom.8 Auto" --notes-file notes.md

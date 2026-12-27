@@ -246,10 +246,19 @@
             place(layer,meter,w-(mode==4?176:86),84,mode==4?160:70,bottom-100);
             f.setOnClickListener(v->showCluster());
             if(liveMap!=null){
-                FrameLayout zoom=box(w-(mode==4?242:152),mode==4?84:bottom-167,54,151);
+                // Между подсказкой манёвра (до y=156) и раскрытой карточкой (от bottom−198).
+                float rowH=Math.min(52,(bottom-198-168-10)/3);
+                FrameLayout zoom=box(86,168,58,3*rowH);
                 for(int i=0;i<3;i++){
                     final int n=i;
-                    View v=i==2?image(zoom,"my_location",15,113,24,TEXT):label(zoom,i==0?"+":"−",0,i*50,54,50,27,true);
+                    View v;
+                    if(i==2){
+                        FrameLayout center=new FrameLayout(Main.this);
+                        place(zoom,center,0,i*rowH,58,rowH);
+                        image(center,"my_location",17,(rowH-24)/2,24,TEXT);
+                        v=center;
+                    } else v=label(zoom,i==0?"+":"−",0,i*rowH,58,rowH,27,true);
+                    v.setContentDescription(i==0?"Приблизить карту":i==1?"Отдалить карту":"Вернуться к автомобилю");
                     v.setOnClickListener(b->{if(liveMap!=null){if(n==2){liveMap.follow();liveMap.autoZoom();}else liveMap.zoomBy(n==0?1:-1);}});
                 }
             }
