@@ -154,7 +154,8 @@
                 LinearLayout sides=rowOf(body,74);
                 item(sides,"Приборы слева",!instrumentsRight,()->{instrumentsRight=false;update();});
                 item(sides,"Приборы справа",instrumentsRight,()->{instrumentsRight=true;update();});
-                item(body,"Нажмите «Карта», чтобы скрыть приборы",false,null);
+                item(body,"Кнопка в нижнем углу карты скрывает приборы",false,null);
+                item(body,"Под шкалой — первые три датчика верхней панели",false,null);
                 return;
             }
             LinearLayout colors=rowOf(body,78);
