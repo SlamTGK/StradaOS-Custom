@@ -2,7 +2,7 @@
 
 Персональная редакция [StradaOS](https://github.com/lordnordic-debug/StradaOS) для Android-магнитолы. Главная доработка — **Strada Pulse**: полноэкранная карта, приборы GPS и OBD-II, управление музыкой и отдельные настройки оформления. Проверочная конфигурация проекта — Chevrolet Aveo 2006, 1,2 л, с ELM-адаптером.
 
-**Текущая тестовая сборка:** StradaOS **2.58.0 Custom.9 Auto** · [Закрытый черновик с APK](https://github.com/SlamTGK/StradaOS-Custom/releases/tag/untagged-af92e3d4aaaab2996565) · [Установка](docs/installation.md) · [История изменений](CHANGELOG.md)
+**Текущая тестовая сборка:** StradaOS **2.58.0 Custom.10 Auto** · [Закрытый черновик с APK](https://github.com/SlamTGK/StradaOS-Custom/releases/tag/untagged-6ae36d3882056ef92b6b) · [Установка](docs/installation.md) · [История изменений](CHANGELOG.md)
 
 **Новая тема [Strada Orbit](docs/themes.md):** шестерёнка → Оформление → Strada Orbit → [Приборы слева](docs/orbitL.png) или [справа](docs/orbitR.png) → Применить. [Развёрнутая карта](docs/orbitW.png).
 
