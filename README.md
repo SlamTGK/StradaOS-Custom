@@ -15,6 +15,7 @@
 
 ## С чего начать
 
+- [Что изменилось в Custom.8: настройки, снимки и проверки](docs/custom8/index.md)
 - [Подготовить магнитолу к тестированию](docs/installation.md)
 - [Собрать оригинал и Custom Preview на Windows](docs/building.md)
 - [Проверить совместимость с новым релизом](docs/updating.md)
