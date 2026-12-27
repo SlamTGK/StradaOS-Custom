@@ -11,7 +11,7 @@ diff --git a/app/build.gradle b/app/build.gradle
  
  // 2.51: llave de la prueba de temas con anuncio. Sale de la contraseña de la llave de publicación con HMAC (la misma
  // cuenta que hace worker.yml para el servicio de Cloudflare), así no se escribe en ningún archivo del repositorio.
-@@ -64,8 +69,9 @@
+@@ -64,8 +69,10 @@
          // con la misma llave que la normal para que cada prueba nueva se instale encima de la anterior.
          debug {
 -            applicationIdSuffix '.debug'
@@ -19,7 +19,8 @@ diff --git a/app/build.gradle b/app/build.gradle
 -            manifestPlaceholders = [appLabel: play ? 'StradaOS Play Prueba' : 'StradaOS Prueba']
 -            if (ksPath) signingConfig signingConfigs.release
 +            applicationIdSuffix customPreview ? '.custom.preview' : '.debug'
-+            versionNameSuffix customPreview ? '-Custom.8-preview' : '-prueba'
++            versionNameSuffix customPreview ? '-Custom.REVISION-preview' : '-prueba'
++            if (project.hasProperty('customAuto')) debuggable false
 +            manifestPlaceholders = [appLabel: customPreview ? 'StradaOS Custom Preview'
 +                : (play ? 'StradaOS Play Prueba' : 'StradaOS Prueba')]
 +            if (ksPath && !customPreview) signingConfig signingConfigs.release

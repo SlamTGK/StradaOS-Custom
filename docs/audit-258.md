@@ -1,5 +1,7 @@
 # StradaOS Custom · отчёт для утверждения
 
+> Исторический отчёт до исправлений. Реализация описана в [Custom.8](themes.md) и [диагностике](obd.md). Повторный тест `short` после исправления заблокировал отправку сброса.
+
 **27 декабря 2026 · Chevrolet Aveo 2006, 1,2 л · Android 12, ориентир 2 ГБ ОЗУ**
 
 База: [StradaOS v2.58.0](https://github.com/lordnordic-debug/StradaOS/tree/067f12ccf5969c9ea7e4f76d4a0daad1c04bec6a), Custom.7 `5ecd968`. Сравнение с локальной Custom.8 Preview. Проверены [Pulse](../mods/Pulse.java.inc), [интеграция](../patches/003-pulse.patch), [диагностика](../patches/002-obd-clear.patch), [пакет и обновления](../patches/001-custom-preview.patch), [сборка](../scripts/build.ps1), [Auto](../.github/workflows/auto.yml), симулятор, документы и соответствующие участки оригинала. Это аудит наших изменений. Полное отсутствие других ошибок гарантировать нельзя.

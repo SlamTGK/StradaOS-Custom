@@ -2,17 +2,34 @@
     private boolean pulseOn;
     private Pulse pulse;
     // Сессия поездки живёт в Activity, а не в пересоздаваемой теме.
-    private long pulseLastAt, pulseTripMs;
-    private float pulseLastKmh, pulseTripKm;
+    private final PulseTrip pulseTrip=new PulseTrip();
+    private boolean pulseGpsSpeed;
+    private final Obd.Listener pulseTripListener=this::pulseRecord;
+    private final java.util.HashMap<String,Integer> pulseLevels=new java.util.HashMap<>();
+    private void pulseRecord(){
+        if(!pulseOn)return;
+        float ob=obdKmh();
+        if(!Float.isNaN(ob))pulseTrip.sample(Obd.SPEED.at,ob,true);
+        else if(pulseGpsSpeed&&lastOk&&SystemClock.elapsedRealtime()-lastFix<5000)
+            pulseTrip.sample(lastFix,lastKmh,false);
+    }
+    private int pulseInt(String key,int fallback,int min,int max){
+        try{int n=prefs.getInt(key,fallback);return n>=min&&n<=max?n:fallback;}
+        catch(ClassCastException bad){return fallback;}
+    }
+    private boolean pulseBool(String key,boolean fallback){
+        try{return prefs.getBoolean(key,fallback);}catch(ClassCastException bad){return fallback;}
+    }
     private final String[] pulseStyles = {"Графит","Техно","Сканди","Сияние","Спорт"};
     private final String[] pulseGauges = {"Двойная","Авиационная","Сегментная","Градиентная","Стрелочная","Классическая"};
     private final String[] pulseNames = {"АКБ","ОЖ","Расход","В час","Средний","Обороты","Скорость","Топливо","Масло","Впуск","Снаружи","Нагрузка"};
     private final String[] pulseDefaults = {"load","intake","fuel"};
+    private final String[] pulseIds={"volt","coolant","cons","hour","avg","rpm","speed","fuel","oilt","intake","ambient","load"};
     private static final String CUSTOM_REPO = "https://github.com/SlamTGK/StradaOS-Custom";
 
     private void addCustomAbout(LinearLayout body) {
         LinearLayout custom = section(body, "StradaOS Custom Preview");
-        row(custom, "Версия Custom", "Локальная сборка с темой Strada Pulse", Updates.currentVersion(this), null);
+        row(custom, "Версия Custom", "Strada Pulse · "+(getPackageName().endsWith(".auto")?"Auto":"Preview"), Updates.currentVersion(this), null);
         row(custom, "Репозиторий StradaOS Custom", "Закрытый репозиторий GitHub", null,
             () -> linkDialog("Репозиторий StradaOS Custom", "Войдите в аккаунт GitHub с доступом к проекту.", CUSTOM_REPO));
         row(custom, "Инструкция по установке", "Установка рядом с оригиналом и первая проверка", null,
@@ -24,55 +41,86 @@
     }
 
     private String pulseLabel(String id) {
-        int i = java.util.Arrays.asList(ObdBar.KEYS).indexOf(id);
+        int i = java.util.Arrays.asList(pulseIds).indexOf(id);
         return i < 0 ? id : pulseNames[i];
     }
-    private void pulseSave(SharedPreferences.Editor e) {
-        e.apply();
-        rebuild();
+    private void pulseSettings() { new PulseSettings().show(); }
+    private final int[] pulseDay={0xfff3f5f7,0xffe1f3fe,0xfffff8e7,0xffe0f7ef,0xffe9edf4};
+    private final int[] pulseNight={0xff181c23,0xff071a25,0xff1c2939,0xff202947,0xff17181c};
+    private final int[] pulseDayInk={0xff354956,0xff075477,0xff76531c,0xff056451,0xff80361f};
+    private final int[] pulseNightInk={0xffffb96a,0xff71ccdd,0xffffc875,0xff78d7b5,0xfff69b78};
+    private int pulseBase(int style){return (LIGHT?pulseDay:pulseNight)[style];}
+    private int pulseAccent(int style){return (LIGHT?pulseDayInk:pulseNightInk)[style];}
+    private int pulseInk(int v){
+        return v<40?(LIGHT?0xff775000:0xffffd264):v<=60?(LIGHT?0xff146244:0xff63e5a6):
+            v<70?(LIGHT?0xff873e16:0xffffab63):(LIGHT?0xff912e39:0xffff828c);
     }
-    private void pulseSettings() {
-        String[] actions = {prefs.getBoolean("pulse_enabled",true) ? "Вернуть штатную тему" : "Включить Strada Pulse",
-            "Оформление", "Шкала скорости", "Цвет по скорости: " + (prefs.getBoolean("pulse_color",true)?"вкл":"выкл"),
-            "Панель OBD", "Карточка слева: " + (prefs.getBoolean("pulse_extra",true)?"вкл":"выкл"),
-            "Датчик 1","Датчик 2","Датчик 3","Настройки StradaOS",
-            "Поправка скорости OBD: "+prefs.getInt("pulse_obd_offset",0)+" км/ч"};
-        new android.app.AlertDialog.Builder(this).setTitle("Strada Pulse").setItems(actions,(d,i)->{
-            SharedPreferences.Editor e=prefs.edit();
-            if(i==0 || i==3 || i==5) {
-                String key=i==0?"pulse_enabled":i==3?"pulse_color":"pulse_extra";
-                pulseSave(e.putBoolean(key,!prefs.getBoolean(key,true)));
-            } else if(i==4) openObdBarSettings();
-            else if(i==9) openSettings();
-            else if(i==10){
-                String[] offsets=new String[31];
-                for(int n=-15;n<=15;n++)offsets[n+15]=n==0?"Без поправки":(n>0?"+":"")+n+" км/ч";
-                new android.app.AlertDialog.Builder(this).setTitle("Поправка OBD · только спидометр Pulse")
-                    .setSingleChoiceItems(offsets,15+prefs.getInt("pulse_obd_offset",0),(dialog,n)->{
-                        dialog.dismiss();
-                        pulseSave(e.putInt("pulse_obd_offset",n-15));
-                    }).setNegativeButton("Отмена",null).show();
+    private int pulseMix(int base,int tone,int strength){
+        int pct=strength==0?9:strength==1?18:27;
+        return Color.rgb((Color.red(base)*(100-pct)+Color.red(tone)*pct)/100,
+            (Color.green(base)*(100-pct)+Color.green(tone)*pct)/100,
+            (Color.blue(base)*(100-pct)+Color.blue(tone)*pct)/100);
+    }
+    private String pulseTime(long ms){
+        return String.format(java.util.Locale.ROOT,"%02d:%02d:%02d",ms/3600000,ms/60000%60,ms/1000%60);
+    }
+    private void pulseCopies(){
+        new Thread(()->{
+            List<java.io.File> files=new ArrayList<>();
+            for(java.io.File folder:new java.io.File[]{getExternalFilesDir("obd"),new java.io.File(getFilesDir(),"obd")}){
+                if(folder==null)continue;
+                java.io.File[] items=folder.listFiles((dir,name)->name.matches("pre-clear-[0-9]{8}-[0-9]{6}-[0-9-]+\\.txt"));
+                if(items!=null)java.util.Collections.addAll(files,items);
             }
-            else if(i==2){
-                new android.app.AlertDialog.Builder(this).setTitle(actions[i])
-                    .setSingleChoiceItems(pulseGauges,prefs.getInt("pulse_scale",5),(dialog,n)->{
-                        dialog.dismiss();pulseSave(e.putInt("pulse_scale",n));
-                    }).show();
-            } else {
-                String[] labels=i==1?pulseStyles:pulseNames;
-                new android.app.AlertDialog.Builder(this).setTitle(actions[i]).setItems(labels,(dialog,n)->{
-                    if(i==1) e.putInt("pulse_style",n);
-                    else e.putString("pulse_sensor"+(i-6),ObdBar.KEYS[n]);
-                    pulseSave(e);
-                }).show();
-            }
-        }).show();
+            java.util.Collections.sort(files,(a,b)->b.getName().compareTo(a.getName()));
+            String[] names=new String[files.size()];
+            for(int i=0;i<names.length;i++)names[i]=files.get(i).getName().substring(10,25);
+            h.post(()->{
+                if(!resumed||isFinishing())return;
+                if(names.length==0){toast("Копий пока нет");return;}
+                new android.app.AlertDialog.Builder(Main.this).setTitle("Данные перед попыткой сброса")
+                    .setItems(names,(d,n)->pulseReadCopy(files.get(n))).show();
+            });
+        }).start();
+    }
+    private void pulseReadCopy(java.io.File file){
+        new Thread(()->{
+            StringBuilder report=new StringBuilder();
+            try(java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(file),"UTF-8"))){
+                String line;
+                while(report.length()<32768&&(line=reader.readLine())!=null)report.append(line).append('\n');
+            }catch(java.io.IOException error){report.setLength(0);report.append("Не удалось прочитать копию");}
+            String text=report.toString().replace("antes del borrado","до сброса").replace("hora local","местное время")
+                .replace("Confirmados:","Подтверждённые:").replace("Pendientes:","Ожидающие:")
+                .replace("sin respuesta","нет ответа").replace("sin datos","нет данных").replace("Freeze frame:","Стоп-кадр:");
+            h.post(()->{if(resumed&&!isFinishing())new android.app.AlertDialog.Builder(Main.this)
+                .setTitle("Копия диагностики").setMessage(text).setPositiveButton("Закрыть",null).show();});
+        }).start();
+    }
+    private String pulseSummary(){
+        long now=SystemClock.elapsedRealtime();
+        boolean obd=Obd.running()&&Obd.status==Obd.LIVE&&Obd.SPEED.has()&&now-Obd.SPEED.at<3000;
+        boolean gps=lastOk&&pulseGpsSpeed&&now-lastFix<5000;
+        String o=obd?Math.round(Obd.SPEED.value)+" км/ч · "+(now-Obd.SPEED.at)+" мс":"—";
+        String g=gps?Math.round(lastKmh)+" км/ч · "+(now-lastFix)+" мс":"—";
+        return "СВЕРКА   ·   ЭБУ "+o+"     GPS "+g+
+            "\nПоправка Pulse: "+pulseInt("pulse_obd_offset",0,-15,15)+" км/ч    ·    "+
+            (obd&&gps?"ЭБУ − GPS: "+Math.round(Obd.SPEED.value-lastKmh)+" км/ч":"Нужны оба источника")+
+            "\n\nПРОГРЕВ   ·   ОЖ "+ObdBar.value("coolant")+" "+ObdBar.unitOf("coolant")+
+            "    АКБ "+ObdBar.value("volt")+" В    Расход "+ObdBar.value("hour")+" "+ObdBar.unitOf("hour").replace("L/h","л/ч")+
+            "\n\nПОЕЗДКА   ·   "+String.format(java.util.Locale.getDefault(),"%.2f км",pulseTrip.km)+
+            "    Пропуски: "+(pulseTrip.first==0?"—":pulseTrip.missing(now)+"%")+
+            "\nДвижение "+pulseTime(pulseTrip.moving)+"     Стоянка "+pulseTime(pulseTrip.stopped);
     }
 
     private final class Pulse implements Runnable {
-        final int style=prefs.getInt("pulse_style",0), mode=prefs.getInt("pulse_scale",5);
-        final int base=LIGHT?0xfffafafa:new int[]{0xff181c23,0xff071a25,0xff1c2939,0xff202947,0xff17181c}[style];
-        final int accent=LIGHT?0xff356281:new int[]{0xffffb96a,0xff71ccdd,0xffffb366,0xff78d7b5,0xfff6876c}[style];
+        final int style=pulseInt("pulse_style",0,0,4), mode=pulseInt("pulse_scale",5,0,5);
+        final int layout=pulseInt("pulse_layout",0,0,3);
+        final boolean amber=layout==1, route=layout==2, bigText=layout==3;
+        final int base=amber?(LIGHT?0xfffff2da:0xff231a13):pulseBase(style);
+        final int accent=amber?(LIGHT?0xff844500:0xffffba66):pulseAccent(style);
+        final int secondary=amber?accent:LIGHT?0xff394955:0xffc0cbd5;
+        final boolean largeMedia=bigText||pulseBool("pulse_media",false);
         final float radius=new int[]{22,10,18,24,13}[style];
         final float w=mapW, height=boardH, bottom=height-98;
         final AudioManager audio=(AudioManager)getSystemService(AUDIO_SERVICE);
@@ -87,6 +135,7 @@
         TextView weekday, calendarDate;
         long dateMinute=-1;
         String lastTime="";
+        String lastWeather;
         void fitLabel(TextView view,float size){
             float room=view.getLayoutParams().width-2*s;
             float measured=view.getPaint().measureText(view.getText().toString());
@@ -98,7 +147,8 @@
         TextView search, speed, largeSpeed, rev, trip1, trip2, bigTrip, wx, origin, fullUnit, miniRev;
         ImageView wxIcon, mute;
         Meter meter, dial, fullDial;
-        int tone=0, previous=1, tick;
+        int tone=0, tick, pendingTone;
+        long pendingSince;
         boolean expanded;
         List<String> keys;
         String savedKeys;
@@ -112,7 +162,7 @@
             return f;
         }
         TextView label(FrameLayout f,String txt,float x,float y,float width,float ht,float size,boolean bold) {
-            TextView t=tv(txt,size/FONT,bold?TEXT:MUTED,bold);
+            TextView t=tv(txt,size/FONT,bold?TEXT:secondary,bold);
             t.setGravity(Gravity.CENTER);
             place(f,t,x,y,width,ht);
             return t;
@@ -138,7 +188,6 @@
             header();
             controls();
             player();
-            dashboard();
             layer.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
                 public void onViewAttachedToWindow(View v){ h.post(Pulse.this); }
                 public void onViewDetachedFromWindow(View v){ h.removeCallbacks(Pulse.this); h.removeCallbacks(volumeStep); }
@@ -158,16 +207,19 @@
             search=label(f,"",184,9,124,38,13,true);
             search.setBackground(round(LIGHT?0x10000000:0x16ffffff,15));
             search.setOnClickListener(v->{
-                if(internalNavigation())openNavSearch();
-                else openNavApp();
+                openNavApp();
             });
             search.setOnLongClickListener(v->{
                 pickFor("nav_app","Navegación",this::refreshNavigationButton);
                 return true;
             });
-            float cell=(width-490)/4, left=316;
+            List<String> initial=ObdBar.chosen(prefs);
+            int count=Math.max(1,Math.min(bigText?2:4,initial.size()));
+            float cell=(width-490)/count, left=316;
+            boolean wide=count==4&&initial.contains("cons");
             for(int i=0;i<4;i++){
-                float slot=cell+(i==1?28:i==0||i==2?-14:0);
+                float slot=i>=count?0:cell+(wide?("cons".equals(initial.get(i))?30:-10):0);
+                if(i>=count)slot=100;
                 FrameLayout reading=new FrameLayout(Main.this);
                 place(f,reading,left,1,slot,54);
                 left+=slot;
@@ -201,17 +253,29 @@
             return prefs.getBoolean("map_live",true)&&"internal".equals(prefs.getString("nav_app",null));
         }
         void refreshNavigationButton(){
-            put(search,internalNavigation()?"Поиск адреса":"Навигатор");
+            put(search,internalNavigation()?(Nav.active!=null?"Маршрут":"Поиск адреса"):"Навигатор");
         }
         void controls(){
-            FrameLayout nav=box(16,84,262,72);
+            float navW=route?396:262;
+            FrameLayout nav=box(16,84,navW,72);
             navHud=nav; mapTagBox=new View(Main.this);
             navTurnIc=new Nav.ManeuverView(Main.this);
             place(nav,navTurnIc,10,14,44,44);
-            navDistTv=label(nav,"",61,4,190,34,22,true);
-            navStepTv=label(nav,"",61,37,190,29,14,false);
+            navDistTv=label(nav,"",61,4,navW-70,34,route?29:22,true);
+            navStepTv=label(nav,"",61,37,navW-70,29,route?20:16,false);
             navDistTv.setGravity(Gravity.CENTER_VERTICAL);navStepTv.setGravity(Gravity.CENTER_VERTICAL);
             nav.setOnClickListener(v->openNavMenu());
+            FrameLayout lanes=box(navW+28,84,202,72);
+            navLaneBox=lanes;navLaneView=new Nav.LaneStripView(Main.this);
+            place(lanes,navLaneView,4,5,194,62);
+            camBadgeTv=label(layer,"",navW+242,84,166,44,16,true);
+            camBadgeTv.setBackground(round(base,12));
+            mapState=label(layer,"",16,84,262,48,16,true);
+            mapState.setBackground(round(base,14));mapState.setOnClickListener(v->{
+                if(mapState.getText().toString().startsWith("ELM")){settingsSub="obd";showSettings(C_VEHICLE);}
+                else if(liveMap==null||liveMap.offline()||liveMap.usingFile())showSettings(C_MAP);else fixGps();
+            });
+            mapState.setVisibility(View.GONE);
             updateNavHud();
             float step=Math.min(53,(bottom-202)/6), dh=step*6+12;
             FrameLayout dock=box(16,bottom-16-dh,58,dh);
@@ -229,11 +293,11 @@
             }
             sensorBox=box(86,bottom-82,151,66);
             for(int i=0;i<3;i++){
-                extra[i]=prefs.getString("pulse_sensor"+i,pulseDefaults[i]);
+                extra[i]=pulseSensor(i);
                 side[i]=label(sensorBox,"",6,4+58*i,139,56,15,true);
                 side[i].setSingleLine(false);side[i].setMaxLines(2);
             }
-            sensorBox.setVisibility(prefs.getBoolean("pulse_extra",true)?View.VISIBLE:View.GONE);
+            sensorBox.setVisibility(pulseBool("pulse_extra",true)?View.VISIBLE:View.GONE);
             sensorBox.setOnClickListener(v->{
                 expanded=!expanded;
                 FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)v.getLayoutParams();
@@ -245,10 +309,14 @@
             meter=new Meter(false);
             place(layer,meter,w-(mode==4?176:86),84,mode==4?160:70,bottom-100);
             f.setOnClickListener(v->showCluster());
+            if(mode==4){
+                pointerHit=new View(Main.this);place(layer,pointerHit,w-172,84,84,36);
+                pointerHit.setOnClickListener(v->showCluster());
+            }
             if(liveMap!=null){
                 // Между подсказкой манёвра (до y=156) и раскрытой карточкой (от bottom−198).
                 float rowH=Math.min(52,(bottom-198-168-10)/3);
-                FrameLayout zoom=box(86,168,58,3*rowH);
+                FrameLayout zoom=box(pulseBool("pulse_right",false)?w-(mode==4?246:156):86,168,58,3*rowH);
                 for(int i=0;i<3;i++){
                     final int n=i;
                     View v;
@@ -270,13 +338,14 @@
             place(f,song,0,0,x,84);
             playerArt=new PlayerArt(Main.this,s,asset("ic/music_note.png"));
             playerArt.setTile(0x288090a2);
-            place(song,playerArt,14,12,60,60);
-            trackTv=label(song,"",86,8,x-92,28,17,true);
-            artistTv=label(song,"",86,35,x-92,23,13,false);
+            place(song,playerArt,route?7:14,route?20:12,route?44:60,route?44:60);
+            int inset=route?56:86;
+            trackTv=label(song,"",inset,8,x-inset-6,28,17,true);
+            artistTv=label(song,"",inset,35,x-inset-6,23,13,false);
             trackTv.setGravity(Gravity.CENTER_VERTICAL);artistTv.setGravity(Gravity.CENTER_VERTICAL);
             sourceTv=tv("",12,TEXT,false);timePosTv=tv("",12,TEXT,false);
             faroBar=new Faro.Timeline(Main.this,s,Faro.track(LIGHT),accent);
-            place(song,faroBar,82,56,x-86,15);
+            place(song,faroBar,inset-4,56,x-inset,15);
             View.OnClickListener prev=mediaClick(KeyEvent.KEYCODE_MEDIA_PREVIOUS),next=mediaClick(KeyEvent.KEYCODE_MEDIA_NEXT);
             song.setOnClickListener(v->openMusicApp());
             song.setOnLongClickListener(v->{showPlayerDiag();return true;});
@@ -294,8 +363,8 @@
             for(int i=0;i<3;i++){
                 ImageView b=icon(new String[]{"skip_previous","play_arrow","skip_next"}[i],28);
                 b.setColorFilter(i==1?base:TEXT);
-                place(f,b,x+(i==0?0:i==1?48:132),17,i==1?84:48,50);
-                int p=(int)((i==1?9:12)*s); b.setPadding(p,p,p,p);
+                place(f,b,x+(i==0?0:i==1?48:132),largeMedia?11:17,i==1?84:48,largeMedia?62:50);
+                int p=(int)((largeMedia?6:i==1?9:12)*s); b.setPadding(p,p,p,p);
                 b.setOnClickListener(i==0?prev:i==2?next:mediaClick(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
                 if(i==1){playIc=b;b.setBackground(playBg);}
             }
@@ -315,29 +384,48 @@
                 public void onStartTrackingTouch(android.widget.SeekBar b){dragging=true;}
                 public void onStopTrackingTouch(android.widget.SeekBar b){dragging=false;syncVolume();}
             });
-            mute.setOnClickListener(v->setVolume(volume.getProgress()>0?0:previous));
+            mute.setOnClickListener(v->{
+                int level=volumeTarget>=0?volumeTarget:audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+                Integer previous=pulseLevels.get(audioRoute());
+                setVolume(level>0?0:previous==null?1:Math.min(previous,volume.getMax()));
+            });
             View divider=new View(Main.this);divider.setBackgroundColor(0x708091a5);
             place(f,divider,x+386,19,Math.max(1,1/s),46);
-            speed=label(f,"—",x+394,0,116,64,50,true);
+            speed=label(f,"—",x+394,0,116,64,bigText?60:50,true);
             speed.setOnClickListener(v->showCluster());
             origin=label(f,"",x+394,59,116,21,13,false);
             miniRev=label(f,"—",x+510,12,116,34,17,true);
             dial=new Meter(true);
             place(f,dial,x+510,48,116,20);
-            trip1=label(f,"",x+630,10,152,30,14,true);
-            trip2=label(f,"",x+630,43,152,30,14,false);
+            trip1=label(f,"",x+630,10,152,30,route?19:14,true);
+            trip2=label(f,"",x+630,43,152,30,route?18:14,false);
+            trip1.setOnClickListener(v->tripDialog());trip2.setOnClickListener(v->tripDialog());
+        }
+        TextView mapState;
+        View pointerHit;
+        void tripDialog(){
+            PulseSettings menu=new PulseSettings();menu.tab=4;menu.show();
         }
         boolean dragging;
-        int volumeTarget=-1, lastStep=-1, stepsLeft;
+        int volumeTarget=-1, lastStep=-1, stepsLeft, waits, direction;
+        String stepRoute;
+        String audioRoute(){
+            return (audio.isBluetoothA2dpOn()?"bt":audio.isWiredHeadsetOn()?"wire":"local")+":"+volume.getMax();
+        }
         // Как у штатных кнопок: один шаг, затем проверка ответа магнитолы.
         final Runnable volumeStep=new Runnable(){
             public void run(){
                 if(pulse!=Pulse.this || !resumed || !layer.isShown()){volumeTarget=lastStep=-1;return;}
                 int current=audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+                if(!audioRoute().equals(stepRoute) || (lastStep>=0 && current!=lastStep && current!=lastStep+direction)){
+                    volumeTarget=lastStep=-1;syncVolume();return;
+                }
+                if(current==lastStep && current!=volumeTarget && waits++<3){h.postDelayed(this,65);return;}
                 boolean stalled=(current==lastStep || stepsLeft--<=0) && current!=volumeTarget;
                 if(!stalled && current!=volumeTarget && volumeTarget>=0){
                     try {
                         lastStep=current;
+                        waits=0;direction=volumeTarget>current?1:-1;
                         audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,
                             volumeTarget>current?AudioManager.ADJUST_RAISE:AudioManager.ADJUST_LOWER,0);
                         h.postDelayed(this,65);
@@ -353,11 +441,17 @@
             boolean idle=volumeTarget<0;
             volumeTarget=v;
             stepsLeft=volume.getMax()+1;
-            if(idle)volumeStep.run();
+            if(idle){
+                stepRoute=audioRoute();
+                int current=audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+                if(current>0)pulseLevels.put(stepRoute,current);
+                volumeStep.run();
+            }
+            volume.setProgress(v);
         }
         void syncVolume(){
             int v=audio.getStreamVolume(AudioManager.STREAM_MUSIC);
-            if(v>0 && volumeTarget<0)previous=v;
+            if(v>0 && volumeTarget<0)pulseLevels.put(audioRoute(),v);
             if(!dragging && volumeTarget<0)volume.setProgress(v);
             else v=volumeTarget>=0?volumeTarget:volume.getProgress();
             String action=v==0?"Восстановить звук":"Выключить звук";
@@ -384,7 +478,10 @@
             }
             bigTrip=label(cluster,"",0,height-73,w,56,20,true);
         }
-        void showCluster(){cluster.setVisibility(View.VISIBLE);refresh();}
+        void showCluster(){
+            if(cluster==null){dashboard();tone=0;}
+            cluster.setVisibility(View.VISIBLE);tick=0;refresh();
+        }
         boolean hideCluster(){
             if(cluster==null||cluster.getVisibility()!=View.VISIBLE)return false;
             cluster.setVisibility(View.GONE);return true;
@@ -392,9 +489,17 @@
         void put(TextView t,String value){if(!TextUtils.equals(t.getText(),value))t.setText(value);}
         String value(String id){
             String v=ObdBar.value(id),u=ObdBar.unitOf(id);
-            if("cons".equals(id)&&keys.contains("hour")&&u.equals(Obd.FUEL_H.dunit()))return "—";
+            if("rpm".equals(id)&&SystemClock.elapsedRealtime()-Obd.RPM.at>3000)return "—";
             if("—".equals(v))return v;
             return v+" "+u.replace("L/100km","л/100 км").replace("L/h","л/ч").replace("rpm","об/мин");
+        }
+        String warned(TextView text,String id,String val){
+            Obd.Sensor sensor=ObdBar.sensor(id);
+            if("cons".equals(id)&&Obd.FUEL_H.dunit().equals(ObdBar.unitOf(id)))sensor=Obd.FUEL_H;
+            int level=sensor==null||"—".equals(val)?Obd.OK:sensor.level;
+            int color=level==Obd.CRIT?(LIGHT?0xff97001b:0xffff9292):level==Obd.WARN?(LIGHT?0xff874200:0xffffd264):TEXT;
+            if(text.getCurrentTextColor()!=color)text.setTextColor(color);
+            return (level==Obd.CRIT?"‼ ":level==Obd.WARN?"⚠ ":"")+val;
         }
         void bindKeys(){
             String saved=prefs.getString("obd_bar_items","");
@@ -403,7 +508,7 @@
             for(int i=0;i<4;i++){
                 TextView text=readings[i];
                 View cell=(View)text.getParent();
-                if(i>=keys.size()){
+                if(i>=keys.size()||bigText&&i>=2){
                     cell.setVisibility(View.GONE);
                     continue;
                 }
@@ -416,7 +521,7 @@
                 icon.setColorFilter(LIGHT?0xff42637c:"coolant".equals(key)?0xff77cfc0:"volt".equals(key)?0xff8cb5e0:0xffe6ba7a);
                 cell.setOnLongClickListener(v->{
                     Obd.Sensor sensor=ObdBar.sensor(key);
-                    if("cons".equals(key)&&!keys.contains("hour")&&Obd.FUEL_H.dunit().equals(ObdBar.unitOf(key)))sensor=Obd.FUEL_H;
+                    if("cons".equals(key)&&!"—".contentEquals(text.getText())&&Obd.FUEL_H.dunit().equals(ObdBar.unitOf(key)))sensor=Obd.FUEL_H;
                     openObdChart(sensor.key);
                     return true;
                 });
@@ -430,59 +535,62 @@
         void refresh(){
             bindKeys();
             float ob=obdKmh();
-            boolean gps=lastOk&&SystemClock.elapsedRealtime()-lastFix<5000;
+            boolean gps=pulseGpsSpeed&&lastOk&&SystemClock.elapsedRealtime()-lastFix<5000;
             float km=Float.isNaN(ob)?(gps?lastKmh:Float.NaN):ob;
-            long now=SystemClock.elapsedRealtime(),elapsed=now-pulseLastAt;
-            if(pulseLastAt>0&&elapsed<=2500&&pulseLastKmh>=2&&km>=0&&km<300){
-                pulseTripKm+=(pulseLastKmh+km)*elapsed/7200000f;
-                pulseTripMs+=elapsed;
-            }
-            pulseLastKmh=km; pulseLastAt=now;
             String src=Float.isNaN(km)?"":Float.isNaN(ob)?"GPS":"OBD";
             put(origin,src.isEmpty()?unit:unit+" · "+src);
-            put(fullUnit,src.isEmpty()?unit:unit+" · "+src);
+            if(fullUnit!=null)put(fullUnit,src.isEmpty()?unit:unit+" · "+src);
             // Сохраняем ноль и плавно вводим поправку до 20 км/ч. Данные ЭБУ не меняем.
-            float shown=Float.isNaN(ob)?km:km+prefs.getInt("pulse_obd_offset",0)*Math.min(1f,km/20f);
+            float shown=Float.isNaN(ob)?km:km+pulseInt("pulse_obd_offset",0,-15,15)*Math.min(1f,km/20f);
             float conv=useMph()?shown*.621371f:shown;
-            int v=Float.isNaN(km)?-1:km<2?0:Math.max(0,Math.round(Float.isNaN(ob)?speedFix(conv):conv));
+            float corrected=Float.isNaN(ob)?speedFix(conv):conv;
+            int v=Float.isNaN(km)?-1:km<2?0:Math.max(0,Math.round(corrected));
+            int shade=useMph()?Math.round(corrected/.621371f):v;
             String digits=v<0?"—":Integer.toString(v);
-            boolean tinted=v>0&&prefs.getBoolean("pulse_color",true);
-            int color=!tinted?accent:
-                km<40?(LIGHT?0xff775000:0xffffd264):km<=60?(LIGHT?0xff146244:0xff63e5a6):
-                km<70?(LIGHT?0xff873e16:0xffffab63):(LIGHT?0xff912e39:0xffff828c);
+            boolean tinted=v>0&&pulseBool("pulse_color",true);
+            int color=!tinted?accent:pulseInk(shade);
+            if(color!=tone&&tinted&&tone!=0&&tone!=accent){
+                long now=SystemClock.elapsedRealtime();
+                if(pendingTone!=color){pendingTone=color;pendingSince=now;}
+                if(now-pendingSince<240)color=tone;
+            }else pendingTone=0;
             if(color!=tone){
                 tone=color;
-                int surface=!tinted?base:Color.rgb((Color.red(base)*82+Color.red(tone)*18)/100,
-                    (Color.green(base)*82+Color.green(tone)*18)/100,(Color.blue(base)*82+Color.blue(tone)*18)/100);
+                int surface=!tinted?base:pulseMix(base,tone,pulseInt("pulse_strength",1,0,2));
                 for(GradientDrawable bg:panels)bg.setColor(surface);
                 speed.setTextColor(tinted?tone:TEXT);
-                largeSpeed.setTextColor(tinted?tone:TEXT);
+                if(largeSpeed!=null)largeSpeed.setTextColor(tinted?tone:TEXT);
                 if(SDK>=21){volume.setProgressTintList(android.content.res.ColorStateList.valueOf(tone));volume.setThumbTintList(android.content.res.ColorStateList.valueOf(tone));}
             }
-            boolean hasRpm=!"—".equals(ObdBar.value("rpm"));
+            boolean hasRpm=SystemClock.elapsedRealtime()-Obd.RPM.at<=3000&&!"—".equals(ObdBar.value("rpm"));
             int rpm=hasRpm?Math.round(Obd.RPM.value):-1;
             String rpmText=(rpm<0?"—":String.valueOf(rpm))+" об/мин";
             put(miniRev,rpmText);
-            meter.set(v,rpm);
-            dial.set(v,rpm);
+            boolean full=cluster!=null&&cluster.getVisibility()==View.VISIBLE;
+            if(!full){meter.set(v,rpm);dial.set(v,rpm);}
             put(speed,digits);
             boolean readingsVisible=prefs.getBoolean("obd_bar",true);
-            for(int i=0;i<keys.size();i++){
+            int visible=Math.min(bigText?2:4,keys.size());
+            for(int i=0;!full&&i<visible;i++){
+                View cell=(View)readings[i].getParent();
+                cell.setVisibility(readingsVisible?View.VISIBLE:View.INVISIBLE);
+                if(!readingsVisible)continue;
                 String k=keys.get(i), val=value(k);
                 TextView reading=readings[i];
-                View cell=(View)reading.getParent();
-                cell.setVisibility(readingsVisible?View.VISIBLE:View.INVISIBLE);
+                if("cons".equals(k)&&keys.indexOf("hour")>=0&&keys.indexOf("hour")<visible&&Obd.FUEL_H.dunit().equals(ObdBar.unitOf(k)))val="—";
+                val=warned(reading,k,val);
                 if(!TextUtils.equals(reading.getText(),val)){
                     reading.setText(val);
-                    fitLabel(reading,READING_SIZE);
+                    fitLabel(reading,bigText?28:READING_SIZE);
+                    cell.setContentDescription(pulseLabel(k)+" "+val);
                 }
-                cell.setContentDescription(pulseLabel(k)+" "+val);
             }
-            for(int i=0;i<3;i++)put(side[i],pulseLabel(extra[i])+(i==0?(expanded?"  ▾":"  ▴"):"")+"\n"+value(extra[i]));
-            if(cluster.getVisibility()==View.VISIBLE){
+            if(!full&&sensorBox.getVisibility()==View.VISIBLE)
+                for(int i=0;i<(expanded?3:1);i++)put(side[i],pulseLabel(extra[i])+(i==0?(expanded?"  ▾":"  ▴"):"")+"\n"+warned(side[i],extra[i],value(extra[i])));
+            if(full){
                 fullDial.set(v,rpm);
                 put(largeSpeed,digits);put(rev,rpmText);
-                for(int i=0;i<6;i++)put(big[i],pulseLabel(detail[i])+"\n"+value(detail[i]));
+                for(int i=0;i<6;i++)put(big[i],pulseLabel(detail[i])+"\n"+warned(big[i],detail[i],value(detail[i])));
             }
             if(tick++%4==0){
                 if(!TextUtils.equals(timeTv.getText(),lastTime)){
@@ -500,19 +608,33 @@
                     fitLabel(calendarDate,12);
                 }
                 refreshNavigationButton();
+                String note="";
+                if(pulseBool("pulse_status",true)&&Nav.active==null){
+                    if(liveMap==null)note="Карта отключена";
+                    else if(!lastOk||SystemClock.elapsedRealtime()-lastFix>5000){
+                        int st=gpsState();
+                        note=st==1?"GPS · дать разрешение":st==2?"GPS выключен":"Нет сигнала GPS";
+                    }else if(liveMap.offline()||liveMap.usingFile())note="Карта без сети";
+                    else if(obdOn()&&Obd.status!=Obd.LIVE)note="ELM · нет связи";
+                }
+                put(mapState,note);mapState.setVisibility(note.isEmpty()?View.GONE:View.VISIBLE);
                 syncVolume();
                 Weather.Now n=prefs.getBoolean("weather_on",true)?weatherNow:null;
                 put(wx,n==null?"—°":Math.round(n.temp)+"°");
-                wxIcon.setImageBitmap(asset("ic/"+(n==null?"cloud":Weather.icon(n.code,n.day))+".png"));
+                String icon=n==null?"cloud":Weather.icon(n.code,n.day);
+                if(!icon.equals(lastWeather)){wxIcon.setImageBitmap(asset("ic/"+icon+".png"));lastWeather=icon;}
                 String a,b;
                 if(Nav.active!=null){
-                    a="До цели   "+Nav.fmtStepDist(Nav.remDistM,useMph());
-                    b="Прибытие   "+I18n.sdf("HH:mm").format(new Date(System.currentTimeMillis()+(long)(Nav.remDurS*1000)));
+                    Nav.Route current=Nav.active;
+                    a=(route?"":"До цели   ")+Nav.fmtStepDist(Nav.remDistM,useMph());
+                    b=(route?"ETA  ":"Прибытие   ")+(current!=null&&current.offline?"≈":"")+I18n.sdf("HH:mm").format(new Date(System.currentTimeMillis()+(long)(Nav.remDurS*1000)));
                 }else{
-                    a="За поездку   "+String.format(java.util.Locale.getDefault(),"%.1f %s",useMph()?pulseTripKm*.621371:pulseTripKm,useMph()?"mi":"км");
-                    b="В пути   "+String.format(java.util.Locale.ROOT,"%02d:%02d",pulseTripMs/3600000,pulseTripMs/60000%60);
+                    a="За поездку   "+String.format(java.util.Locale.getDefault(),"%.1f %s",useMph()?pulseTrip.km*.621371:pulseTrip.km,useMph()?"mi":"км");
+                    b="В пути   "+String.format(java.util.Locale.ROOT,"%02d:%02d",pulseTrip.moving/3600000,pulseTrip.moving/60000%60);
                 }
-                put(trip1,a);put(trip2,b);put(bigTrip,a+"       ·       "+b);
+                if(!TextUtils.equals(trip1.getText(),a)){put(trip1,a);fitLabel(trip1,route?19:14);}
+                if(!TextUtils.equals(trip2.getText(),b)){put(trip2,b);fitLabel(trip2,route?18:14);}
+                if(full)put(bigTrip,a+"       ·       "+b);
             }
         }
         public void run(){
@@ -532,9 +654,14 @@
             Meter(boolean mini){this(mini,false);}
             Meter(boolean mini,boolean large){super(Main.this);small=mini;full=large;p.setTextAlign(android.graphics.Paint.Align.CENTER);}
             void set(int v,int r){
+                if(small){v=0;r=r<0?-1:((r+199)/200)*200;}
                 int next=small||full?0:limitShown();
                 if(v==velocity&&ink==tone&&next==limit&&(r==rpm||full||(!small&&mode!=0)))return;
                 velocity=v;rpm=r;ink=tone;limit=next;invalidate();
+                if(!small&&!full&&pointerHit!=null){
+                    pointerHit.setVisibility(v<0?View.GONE:View.VISIBLE);
+                    pointerHit.setTranslationY(s*(bottom-150-Math.min(maximum,Math.max(0,v))*(bottom-164)/maximum));
+                }
             }
             void bar(android.graphics.Canvas c,float left,float top,float right,float end,float radius,int color){
                 rect.set(left,top,right,end);p.setColor(color);
@@ -553,9 +680,9 @@
                 if(full){
                     p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(7);
                     float d=H-28;
-                    android.graphics.RectF oval=new android.graphics.RectF(14,14,14+d,14+d);
+                    android.graphics.RectF oval=rect;oval.set(14,14,14+d,14+d);
                     p.setColor(0x508090a3);c.drawArc(oval,135,270,false,p);
-                    float max=useMph()?140:220;
+                    float max=maximum;
                     if(velocity>0){p.setColor(ink);c.drawArc(oval,135,270*Math.min(1,velocity/max),false,p);}
                     p.setStyle(android.graphics.Paint.Style.FILL);
                     return;
@@ -579,8 +706,8 @@
                 boolean known=velocity>=0, hasLimit=limit>0;
                 boolean near=known&&Math.abs(mark-pos)<30;
                 if(dual){
-                    number(c,"SPEED",21,16,9,MUTED,false);
-                    number(c,"RPM",54,16,9,MUTED,false);
+                    number(c,unit,19,16,11,secondary,false);
+                    number(c,"RPM",54,16,11,secondary,false);
                     bar(c,27,top,37,end,5,track);
                     if(known)bar(c,27,pos,37,end,5,mint);
                     float pitch=(end-top)/70;
@@ -597,7 +724,7 @@
                     if(known){
                         if(gradient==null)gradient=new android.graphics.LinearGradient(0,end,0,top,
                             new int[]{0xff48dccc,0xffffca65,0xffef8067},null,android.graphics.Shader.TileMode.CLAMP);
-                        p.setShader(gradient);
+                        if(!pulseBool("pulse_mono",false))p.setShader(gradient);
                         bar(c,12,pos-5,26,end+6,7,mint);
                         p.setShader(null);
                     }
@@ -617,7 +744,7 @@
                     if(!major&&i!=maximum)continue;
                     if(known&&!pointer&&Math.abs(y-pos)<(tape?30:21))continue;
                     if(hasLimit&&Math.abs(y-mark)<22&&!near&&!pointer)continue;
-                    number(c,""+i,dual?13:47,y,dual?11:tape?16:13,MUTED,false);
+                    number(c,""+i,dual?13:47,y,dual?12:tape?16:14,secondary,false);
                 }
                 if(hasLimit){
                     // За пределами окна ленты и рядом с текущей скоростью лимит остаётся в шапке.
@@ -630,7 +757,7 @@
                     float ly=header?(dual?h-15:11):mark;
                     if(pointer&&!header)bar(c,-31,ly-10,1,ly+10,5,base);
                     if(tape&&!header){p.setColor(gold);c.drawCircle(lx,ly,14,p);p.setColor(base);c.drawCircle(lx,ly,12,p);}
-                    number(c,""+limit,lx,ly,header?12:dual?11:14,gold,true);
+                    number(c,(tape&&header&&mark<top?"↑ ":tape&&header&&mark>end?"↓ ":"")+limit,lx,ly,header?13:dual?11:14,gold,true);
                 }
                 if(!known)return;
                 String digits=""+velocity;

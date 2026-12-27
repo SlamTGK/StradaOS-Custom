@@ -1,0 +1,24 @@
+diff --git a/app/src/main/java/com/stradaos/launcher/Main.java b/app/src/main/java/com/stradaos/launcher/Main.java
+--- a/app/src/main/java/com/stradaos/launcher/Main.java
++++ b/app/src/main/java/com/stradaos/launcher/Main.java
+@@ -503,2 +503,3 @@
+     protected void onDestroy() {
++        Obd.removeListener(pulseTripListener);
+         if (winSeen != null) winSeen.stop();
+@@ -554,2 +555,3 @@
+         Obd.addListener(obdWatch);
++        Obd.addListener(pulseTripListener);
+         obdEnsure("de vuelta en StradaOS", true);
+@@ -2607,3 +2609,6 @@
+         public void onLocationChanged(Location l) {
++            if(pulseOn && !resumed && validLoc(l) && l.hasSpeed() && Float.isNaN(obdKmh())
++                    && (!l.hasAccuracy() || l.getAccuracy()<=40))
++                pulseTrip.sample(SystemClock.elapsedRealtime(),l.getSpeed()*3.6f,false);
+             try { odoStep(l); } catch (Throwable ignored) { }
+         }
+@@ -15272,3 +15277,5 @@
+             lastFixAny = lastFix;
++            pulseGpsSpeed = l.hasSpeed();
+             setGps(true, l.hasSpeed() ? l.getSpeed() * 3.6f : 0);
++            pulseRecord();
+             feedMap(l);

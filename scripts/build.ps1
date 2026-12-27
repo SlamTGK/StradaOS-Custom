@@ -12,6 +12,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
+$revision = [int](Get-Content (Join-Path $repo 'revision.txt') -Raw).Trim()
+if ($revision -lt 8) { throw 'Unexpected Custom revision.' }
 $upstream = Join-Path $repo 'upstream'
 $toolRoot = if ($IsLinux) { Join-Path $env:RUNNER_TEMP 'StradaOS-Custom' } else { Join-Path $env:LOCALAPPDATA 'StradaOS-Custom' }
 $upstreamUrl = 'https://github.com/lordnordic-debug/StradaOS.git'
@@ -80,10 +82,12 @@ try {
         }
         # Вставляем внутренний класс без расширения доступа к полям Main.
         $mainFile = Join-Path $source 'app/src/main/java/com/stradaos/launcher/Main.java'
+        Copy-Item (Join-Path $repo 'mods/*.java') (Split-Path $mainFile)
         $main = [IO.File]::ReadAllText($mainFile)
         $marker = '// PULSE_MODULE'
         if ([regex]::Matches($main, $marker).Count -ne 1) { throw 'Pulse integration point missing or ambiguous.' }
         $pulse = [IO.File]::ReadAllText((Join-Path $repo 'mods/Pulse.java.inc'))
+        $pulse += "`n" + [IO.File]::ReadAllText((Join-Path $repo 'mods/PulseSettings.java.inc'))
         # В 2.57.0 к Mirage добавилась Halo. Сохраняем исходное условие целиком.
         $carousel = 'final boolean carousel = !(premium && '
         if ([regex]::Matches($main, [regex]::Escape($carousel)).Count -ne 1) { throw 'Unexpected map carousel condition.' }
@@ -96,13 +100,15 @@ try {
         $gradleFile = Join-Path $source 'app/build.gradle'
         $gradle = [IO.File]::ReadAllText($gradleFile)
         if ($Variant -eq 'Auto') {
-            $gradle = $gradle.Replace('.custom.preview', '.custom.auto').Replace('StradaOS Custom Preview', 'StradaOS Custom Auto').Replace('-Custom.8-preview', '-Custom.8-auto')
+            $gradle = $gradle.Replace('.custom.preview', '.custom.auto').Replace('StradaOS Custom Preview', 'StradaOS Custom Auto').Replace('-Custom.REVISION-preview', '-Custom.REVISION-auto')
+            $gradleArgs += '-PcustomAuto'
         }
+        $gradle = $gradle.Replace('Custom.REVISION', "Custom.$revision")
         $versionLine = '(?m)^(\s*versionCode\s+)(\d+)(?=\s*$)'
         if ([regex]::Matches($gradle, $versionLine).Count -ne 1) { throw 'Upstream versionCode missing or ambiguous.' }
         $gradle = [regex]::Replace($gradle, $versionLine, {
             param($match)
-            $match.Groups[1].Value + ([int]$match.Groups[2].Value + 6)
+            $match.Groups[1].Value + ([int]$match.Groups[2].Value + $revision - 2)
         })
         [IO.File]::WriteAllText($gradleFile, $gradle, [Text.UTF8Encoding]::new($false))
         $gradleArgs += '-PcustomPreview'

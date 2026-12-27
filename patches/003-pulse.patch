@@ -12,7 +12,7 @@ diff --git a/app/src/main/java/com/stradaos/launcher/Main.java b/app/src/main/ja
 @@ -1855,2 +1857,5 @@
          premium = premiumActive();
 +        pulse = null;
-+        pulseOn = W >= H * 1.35f && prefs.getBoolean("pulse_enabled", true);
++        pulseOn = W >= H * 1.35f && pulseBool("pulse_enabled", true);
 +        if (pulseOn) { premium = sideDock = compactDock = false; noDock = true; }
          Prem.style = premium ? prefs.getString("premium_theme", Aurora.ID) : Aurora.ID;
 @@ -1908,2 +1913,7 @@
@@ -43,7 +43,7 @@ diff --git a/app/src/main/java/com/stradaos/launcher/Main.java b/app/src/main/ja
 @@ -17550,2 +17562,5 @@
      private void catHome(LinearLayout body) {
 +        LinearLayout pulseSection = section(body, "Strada Pulse");
-+        row(pulseSection, "Strada Pulse", "Горизонтальный экран", prefs.getBoolean("pulse_enabled", true) ? "Вкл" : "Выкл",
++        row(pulseSection, "Strada Pulse", "Горизонтальный экран", pulseBool("pulse_enabled", true) ? "Вкл" : "Выкл",
 +            new Runnable() { public void run() { pulseSettings(); } });
          themeBanner(body);
 diff --git a/app/src/main/java/com/stradaos/launcher/ObdBar.java b/app/src/main/java/com/stradaos/launcher/ObdBar.java
