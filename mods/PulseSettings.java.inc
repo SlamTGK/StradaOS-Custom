@@ -19,6 +19,7 @@
         int tab,style=pulseInt("pulse_style",0,0,4),scale=pulseInt("pulse_scale",5,0,5);
         int shift=pulseInt("pulse_obd_offset",0,-15,15),strength=pulseInt("pulse_strength",1,0,2);
         int layout=pulseInt("pulse_layout",0,0,3);
+        boolean orbit=pulseBool("orbit",false), instrumentsRight=pulseBool("orbit_right",false);
         boolean tint=pulseBool("pulse_color",true), extra=pulseBool("pulse_extra",true);
         boolean bar=prefs.getBoolean("obd_bar",true), right=pulseBool("pulse_right",false);
         boolean gps=pulseBool("pulse_status",true), large=pulseBool("pulse_media",false);
@@ -85,24 +86,27 @@
         void apply(){
             if(!dirty){dialog.dismiss();return;}
             boolean rebuildNeeded=pulse==null||style!=pulse.style||scale!=pulse.mode||layout!=pulse.layout
+                ||orbit!=pulse.orbit||instrumentsRight!=pulse.instrumentsRight
                 ||right!=pulseBool("pulse_right",false)||large!=pulseBool("pulse_media",false)
                 ||!top.equals(ObdBar.chosen(prefs));
             SharedPreferences.Editor e=prefs.edit().putInt("pulse_style",style).putInt("pulse_scale",scale)
+                .putBoolean("orbit",orbit).putBoolean("orbit_right",instrumentsRight)
                 .putInt("pulse_layout",layout).putInt("pulse_obd_offset",shift).putInt("pulse_strength",strength)
                 .putBoolean("pulse_color",tint).putBoolean("pulse_extra",extra).putBoolean("pulse_mono",mono)
                 .putBoolean("pulse_right",right).putBoolean("pulse_status",gps).putBoolean("pulse_media",large)
                 .putBoolean("obd_bar",bar).putString("obd_bar_items",TextUtils.join(",",top));
             for(int i=0;i<3;i++)e.putString("pulse_sensor"+i,side[i]);
+            if(pulse==null||orbit!=pulse.orbit||instrumentsRight!=pulse.instrumentsRight)orbitWide=false;
             e.apply();dialog.dismiss();
             if(rebuildNeeded)rebuild();
             else {
                 System.arraycopy(side,0,pulse.extra,0,3);
-                pulse.sensorBox.setVisibility(extra?View.VISIBLE:View.GONE);
+                pulse.sensorBox.setVisibility(extra&&!orbit?View.VISIBLE:View.GONE);
                 pulse.savedKeys=null;pulse.tone=0;pulse.tick=0;pulse.refresh();
             }
         }
         void reset(){
-            if(tab==0){style=layout=0;tint=true;strength=1;}
+            if(tab==0){style=layout=0;tint=true;strength=1;orbit=instrumentsRight=false;}
             if(tab==1){scale=5;shift=0;mono=false;}
             if(tab==2){
                 top.clear();java.util.Collections.addAll(top,pulseTopDefaults);bar=extra=true;
@@ -116,7 +120,7 @@
         void render(){
             h.removeCallbacks(live);
             sidebar.removeAllViews();body.removeAllViews();
-            item(sidebar,"STRADA  PULSE",false,null).setTextColor(active);
+            item(sidebar,orbit?"STRADA  ORBIT":"STRADA  PULSE",false,null).setTextColor(active);
             for(int i=0;i<tabs.length;i++){
                 final int n=i;
                 item(sidebar,tabs[i],tab==i,()->{tab=n;scroll.scrollTo(0,0);render();});
@@ -143,6 +147,16 @@
         }
         String state(boolean yes){return yes?"вкл":"выкл";}
         void appearance(){
+            LinearLayout themes=rowOf(body,68);
+            item(themes,"Strada Pulse",!orbit,()->{orbit=false;update();});
+            item(themes,"Strada Orbit",orbit,()->{orbit=true;update();});
+            if(orbit){
+                LinearLayout sides=rowOf(body,74);
+                item(sides,"Приборы слева",!instrumentsRight,()->{instrumentsRight=false;update();});
+                item(sides,"Приборы справа",instrumentsRight,()->{instrumentsRight=true;update();});
+                item(body,"Нажмите «Карта», чтобы скрыть приборы",false,null);
+                return;
+            }
             LinearLayout colors=rowOf(body,78);
             for(int i=0;i<5;i++){
                 final int n=i;

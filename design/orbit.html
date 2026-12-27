@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Strada Orbit · Интерактивный макет</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;height:100dvh;display:grid;place-items:center;background:#05080d;overflow:hidden;font-family:"Segoe UI",Arial,sans-serif}
+button,input{font:inherit;color:inherit;cursor:pointer}
+button{border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:16px;transition:background-color .15s,filter .15s}
+button:hover{background-color:#859dc218}
+button:active{filter:brightness(1.4)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+svg{display:block;overflow:visible}
+.icon{width:32px;height:32px;flex:none;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+main{--bg:#0b1019;--panel:#161e2b;--dock:#101722;--ink:#f5f8ff;--muted:#a0afc5;--sub:#7f91ac;--line:#ffffff19;--track:#324056;--accent:#59d9ff;--ice:#63deff;--blue:#3689ff;--aqua:#40ddc6;--warn:#ffad55;--alert:#ff646b;--soft:#162f44;--land:#202937;--building:#2a3545;--minor:#3c495b;--street:#526278;--road:#63738b;--park:#193d38;--tree:#204b42;--path:#366154;--water:#103f63;--bank:#22577a;--label:#b7c4d6;--green:#8ccdb3;--route:#2995ff;--halo:#1778eb55;--side:515px;position:absolute;height:810px;display:grid;grid-template-columns:var(--side) 1fr;grid-template-rows:694px 116px;background:var(--bg);color:var(--ink);overflow:hidden;font-size:21px;font-weight:500;user-select:none;font-variant-numeric:tabular-nums;transform-origin:center;isolation:isolate}
+main.day{--bg:#e9eff6;--panel:#fff;--dock:#f9fcff;--ink:#101e32;--muted:#4f637d;--sub:#607891;--line:#182f5026;--track:#cbd6e6;--ice:#007cc7;--accent:#007cc7;--blue:#245bdd;--aqua:#008c82;--warn:#b66300;--alert:#d41f38;--soft:#d7eaff;--land:#e0e4eb;--building:#cdd4de;--minor:#f6f9fd;--street:#fff;--road:#fff;--park:#c4e4cf;--tree:#a9d8b9;--path:#f6fff6;--water:#a0d9ff;--bank:#8bc6ed;--label:#526279;--green:#327453;--route:#1864ff;--halo:#008aff25}
+.row{display:flex;align-items:center}
+.spaced{justify-content:space-between}
+.muted,small{color:var(--muted)}
+small{font-size:18px;font-weight:500}
+/* Левая часть */
+#cluster{position:relative;background:radial-gradient(ellipse 65% 57% at 50% 46%,var(--soft),transparent 80%)}
+header{height:97px;margin:0 32px;gap:20px}
+time{font-size:47px;letter-spacing:-2px;font-weight:600;line-height:1}
+#date{font-size:17px;line-height:1.36;color:var(--muted)}
+#weather{margin-left:auto;font-size:27px;font-weight:600;padding:8px 4px;gap:7px}
+.sky{width:49px;height:43px}
+#dial{position:absolute;top:92px;left:50%;width:500px;height:428px;transform:translateX(-50%);display:block;border-radius:50%;background:none}
+#dial:hover .digits{filter:drop-shadow(0 0 15px var(--halo))}
+#meter{width:100%;height:100%}
+#speedText{position:absolute;top:143px;left:0;width:100%;line-height:1}
+.digits{font:bold 140px/.95 Arial,sans-serif;letter-spacing:-4px;padding-right:4px;display:block}
+.unit{font-size:24px;letter-spacing:1px;color:var(--muted)}
+.source{display:flex;justify-content:center;align-items:center;gap:9px;margin-top:19px;font:600 17px Arial,sans-serif;letter-spacing:1.6px;color:var(--muted)}
+.dot{width:9px;height:9px;background:var(--aqua);border-radius:100%;box-shadow:0 0 12px #41dfb666}
+#rpm{position:absolute;bottom:133px;left:50%;transform:translateX(-50%);width:330px;padding:8px 10px;display:block}
+#rpm b{font-size:27px;font-weight:600;letter-spacing:.5px}
+#rpm .row{justify-content:center;gap:9px}
+#rpm .icon{color:var(--aqua);width:25px}
+#bars{display:flex;gap:3px;margin:11px 0 3px;transform:skewX(-13deg)}
+#bars i{flex:1;height:15px;background:var(--track);border-radius:1px}
+#bars .lit{background:var(--aqua);box-shadow:0 0 10px #48edce38}
+#bars .red{background:var(--alert)}
+#sensors{position:absolute;inset:auto 23px 0;height:113px;border-top:1px solid var(--line);display:flex;align-items:center}
+#sensors button{position:relative;flex:1;display:grid;gap:5px;padding:9px 0}
+#sensors button+button:after{content:"";height:46px;width:1px;background:var(--line);position:absolute;left:0;top:20px}
+#sensors .row{justify-content:center;gap:8px;color:var(--muted);font-size:17px}
+#sensors .icon{width:22px;height:22px;color:var(--ice)}
+#sensors b{font-size:28px;line-height:1.25;font-weight:600}
+#sensors small{font-size:17px}
+/* Карта */
+#map{position:relative;overflow:hidden;border-radius:29px;margin:16px 16px 16px 0;background:var(--land);isolation:isolate}
+#atlas{width:100%;height:100%;touch-action:none;cursor:grab}
+#atlas:active{cursor:grabbing}
+#atlas text{paint-order:stroke;stroke:var(--land);stroke-width:4px;stroke-linejoin:round;fill:var(--label);font-size:16px;font-weight:500;letter-spacing:.2px}
+#atlas .parkName{fill:var(--green);stroke:var(--park);font-size:20px;font-weight:600}
+#atlas .riverName{fill:#70acd7;stroke:var(--water);letter-spacing:3px;font-style:italic}
+.day #atlas .riverName{fill:#297bac}
+#map .float{position:absolute;background:var(--panel);box-shadow:0 4px 18px #02081140,0 1px 3px #02081122;border-radius:21px}
+#map button.float:hover,.float button:hover{filter:brightness(1.18)}
+#turn{left:22px;top:22px;padding:17px 25px 19px 16px;gap:19px;text-align:left}
+#turn .icon{width:82px;height:82px;color:var(--ice);stroke-width:3.1}
+#turn b{display:block;line-height:1.15;font-size:47px;letter-spacing:-1.4px}
+#turn span span{display:block;font-size:23px;font-weight:500;margin-top:5px}
+#limit{position:absolute;top:23px;right:24px;border:8px solid #f5414c;box-shadow:0 2px 10px #08172e66,0 0 0 3px white;border-radius:50%;width:83px;height:83px;background:#fff;color:#10131a;font:bold 40px Arial;letter-spacing:-2px;padding-right:2px}
+#limit.exceed{box-shadow:0 0 0 3px white,0 0 0 12px #ff3c4744,0 0 35px #ff3c47aa}
+#zoom{left:22px;top:46%;transform:translateY(-50%);display:grid}
+#zoom button,#locate,#expand,#search{width:66px;height:66px;border-radius:20px}
+#zoom:before{content:"";width:38px;height:1px;background:var(--line);position:absolute;top:50%;left:14px}
+#locate{left:22px;top:calc(46% + 81px);color:var(--ice)}
+#search{right:22px;bottom:105px}
+#expand{right:22px;bottom:22px}
+#arrival{bottom:22px;left:22px;height:92px;padding:0 14px 0 9px}
+#summary{gap:25px;padding:9px 15px;justify-content:flex-start}
+#summary>span{display:grid;gap:1px;text-align:left}
+#summary b{font-size:28px;font-weight:600;line-height:1.25}
+#summary>span:first-child b{color:var(--ice)}
+#summary small{font-size:17px}
+#end{background:var(--track);border-radius:50%;width:51px;height:51px;margin-left:12px}
+#end .icon{width:25px}
+#mini{left:50%;top:22px;transform:translateX(-50%);padding:12px 22px;font-size:36px;font-weight:700}
+main.wide{grid-template-columns:0 1fr}
+main.rightSide:not(.wide){grid-template-columns:1fr var(--side)}
+.rightSide:not(.wide) #cluster{grid-column:2;grid-row:1}
+.rightSide:not(.wide) #map{grid-column:1;grid-row:1;margin:16px 0 16px 16px}
+main.rightSide:not(.wide) #veil[data-panel=drive]{left:0;right:var(--side)}
+main.rightSide #veil[data-panel=drive]:before{left:100%}
+.wide #cluster,main:not(.wide) #mini{display:none}
+.wide #map{grid-column:2;margin-left:16px}
+.wide #mini{display:flex}
+/* Панель управления */
+footer{position:relative;display:flex;align-items:center;grid-column:1/-1;gap:22px;background:var(--dock);border-top:1px solid var(--line);padding:0 28px}
+nav{gap:10px;display:flex}
+nav button,.tools button{width:68px;height:68px;border-radius:20px;color:var(--muted)}
+nav .icon{width:35px;height:35px}
+nav .active,.selected{background:var(--soft);color:var(--ice)}
+.sep{height:55px;width:1px;background:var(--line)}
+.song{display:flex;flex:1;min-width:0;gap:17px;justify-content:flex-start;text-align:left;touch-action:pan-y}
+.cover{width:77px;height:77px;flex:none;border-radius:13px;overflow:hidden;background:#253f65}
+.song>span:last-child{display:grid;min-width:0;gap:5px}
+.song b,.song small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song b{font-size:23px;font-weight:600}
+.song b svg{display:inline-block;vertical-align:middle;margin-left:12px;color:var(--ice)}
+.transport{gap:3px}
+.transport button,.audio button{height:62px;width:58px}
+.transport .play{border-radius:40px;width:91px;background:var(--ink);color:var(--bg)}
+.transport .play .icon{width:32px}
+.audio{gap:5px}
+input[type=range]{--pct:47%;appearance:none;height:42px;width:148px;background:linear-gradient(to right,var(--ice) var(--pct),var(--track) var(--pct)) center/100% 5px no-repeat;margin:0}
+input::-webkit-slider-thumb{appearance:none;width:19px;height:19px;border-radius:50%;background:var(--ink);box-shadow:0 1px 7px #0004}
+.tools{gap:2px}
+.tools button{width:55px}
+.tools .icon{width:29px;height:29px}
+main.compact{--side:458px}
+.compact #dial{scale:.92;transform-origin:left center}
+.compact header{margin:0 22px;gap:13px}
+.compact footer{gap:12px;padding:0 17px}
+.compact nav{gap:3px}
+.compact nav button{width:57px}
+.compact .audio input{width:98px}
+.compact .cover{width:63px;height:63px}
+.compact .tools button{width:45px}
+.compact #summary{gap:17px}
+.compact #turn{padding:13px}
+.compact #sensors small{font-size:15px}
+.compact .song{gap:10px}
+.compact .song b{font-size:21px}
+.compact .song small{font-size:17px}
+.compact .transport .play{width:78px}
+.compact .transport button{width:50px}
+/* Окна прототипа */
+#veil{position:absolute;inset:0;z-index:3;background:#030810ad;display:grid;place-items:center}
+#sheet{width:700px;max-height:766px;overflow:auto;overscroll-behavior:contain;padding:27px 32px 32px;background:var(--panel);border-radius:30px;box-shadow:0 30px 90px #0006}
+main:not(.wide) #veil[data-panel=drive]{left:var(--side);padding:18px;background:#03081098;grid-template-columns:minmax(0,1fr)}
+#veil[data-panel=drive] #sheet{width:min(100%,700px)}
+main:not(.wide) #veil[data-panel=drive]:before{content:"";position:absolute;right:100%;height:100%;width:var(--side)}
+.wide #veil[data-panel=drive]{padding-top:100px}
+#sheet h2{font-size:32px;letter-spacing:-.7px;margin:0;font-weight:600}
+#sheet h3{font-size:21px;margin:23px 0 12px;font-weight:500;color:var(--muted)}
+#close{width:51px;height:51px;border-radius:50%;background:var(--line)}
+#sheet .head{margin-bottom:21px}
+.options{display:flex;gap:11px;flex-wrap:wrap}
+.options>button,.setting{flex:1;min-height:65px;padding:13px 17px;background:var(--dock)}
+.options>button.selected,.setting.selected{color:var(--ice);background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--ice)}
+.setting{width:100%;justify-content:space-between;margin-top:10px;text-align:left}
+.setting span{display:flex;align-items:center;gap:18px}
+.setting small{color:var(--ice)}
+.setting .icon{color:var(--ice);width:27px}
+#sheet p{font-size:19px;line-height:1.45;color:var(--muted);margin:20px 0 0}
+#sheet input{width:100%}
+#sheet .reading{display:flex;justify-content:space-between;align-items:center}
+.reading b{font-size:32px;color:var(--ice)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+.stats>div{display:grid;gap:6px;padding:20px 14px;background:var(--dock);border-radius:18px;text-align:center}
+.stats b{font-size:28px}
+.stats .sky{margin:auto}
+.bigcover{width:190px;height:190px;border-radius:25px;margin:0 auto 14px}
+#sheet .transport{justify-content:center;margin-top:12px}
+.center{text-align:center}
+#toast{position:absolute;z-index:5;bottom:135px;left:50%;transform:translateX(-50%);padding:15px 24px;background:var(--ink);color:var(--bg);border-radius:18px;pointer-events:none;box-shadow:0 5px 18px #0003}
+</style>
+<body>
+<main id="app" aria-label="Strada Orbit — демонстрация">
+  <section id="cluster">
+    <header class="row">
+      <time>18:42</time><div id="date">Воскресенье<br>27 декабря</div>
+      <button id="weather" data-do="weather" aria-label="Прогноз погоды"></button>
+    </header>
+    <button id="dial" data-do="drive" aria-label="Скорость и условия поездки">
+      <svg id="meter" viewBox="0 0 500 428" aria-hidden="true"></svg>
+      <span id="speedText"><span class="digits">54</span><span class="unit">км/ч</span><span class="source"><i class="dot"></i><span>OBD</span></span></span>
+    </button>
+    <button id="rpm" data-do="drive" aria-label="Обороты двигателя">
+      <span class="row"><i data-icon="gauge"></i><b>2 140</b><small>об/мин</small></span><span id="bars"></span>
+    </button>
+    <div id="sensors"></div>
+  </section>
+  <section id="map" aria-label="Схема маршрута">
+    <svg id="atlas" viewBox="0 0 900 670" preserveAspectRatio="xMidYMid slice" aria-label="Демонстрационная карта Москвы"></svg>
+    <button class="float" id="turn" data-do="route"></button>
+    <button class="float" id="mini" data-do="drive"></button>
+    <button id="limit" data-do="drive" aria-label="Ограничение 60 км/ч">60</button>
+    <div id="zoom" class="float"><button data-do="plus" data-icon="plus" aria-label="Приблизить"></button><button data-do="minus" data-icon="minus" aria-label="Отдалить"></button></div>
+    <button class="float" id="locate" data-do="center" data-icon="locate" aria-label="Вернуться к автомобилю"></button>
+    <button class="float" id="search" data-do="places" data-icon="search" aria-label="Куда едем?"></button>
+    <button class="float" id="expand" data-do="wide" data-icon="expand" aria-label="Развернуть карту"></button>
+    <div id="arrival" class="float row">
+      <button id="summary" data-do="route"></button>
+      <button id="end" data-do="stopRoute" data-icon="close" aria-label="Завершить маршрут"></button>
+    </div>
+  </section>
+  <footer>
+    <nav aria-label="Приложения">
+      <button data-do="apps" data-icon="apps" aria-label="Приложения"></button>
+      <button data-do="wide" class="active" data-icon="map" aria-label="Режим карты"></button>
+      <button data-do="car" data-icon="car" aria-label="Автомобиль"></button>
+      <button data-do="music" data-icon="note" aria-label="Музыка"></button>
+    </nav>
+    <div class="sep"></div>
+    <button class="song" data-do="music"></button>
+    <div class="transport row"></div>
+    <div class="sep"></div>
+    <div class="row audio">
+      <button data-do="mute" data-icon="volume" aria-label="Отключить звук"></button>
+      <input type="range" id="volume" min="0" max="15" value="7" aria-label="Громкость">
+    </div>
+    <div class="row tools">
+      <button data-do="light" data-icon="sun" aria-label="Дневной режим"></button>
+      <button data-do="settings" data-icon="settings" aria-label="Настройки Orbit"></button>
+    </div>
+  </footer>
+  <div id="veil" hidden><section id="sheet" role="dialog" aria-modal="true" aria-labelledby="title"></section></div>
+  <div id="toast" hidden role="status"></div>
+</main>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const app=$('#app'), atlas=$('#atlas'), sheet=$('#sheet'), veil=$('#veil');
+const icons={
+  apps:'M5 3H8Q10 3 10 5V8Q10 10 8 10H5Q3 10 3 8V5Q3 3 5 3ZM16 3H19Q21 3 21 5V8Q21 10 19 10H16Q14 10 14 8V5Q14 3 16 3ZM5 14H8Q10 14 10 16V19Q10 21 8 21H5Q3 21 3 19V16Q3 14 5 14ZM16 14H19Q21 14 21 16V19Q21 21 19 21H16Q14 21 14 19V16Q14 14 16 14Z',
+  map:'M2 5L8 2.8 16 5.4 22 3.2V19L16 21.2 8 18.6 2 20.8ZM8 3V18M16 6V21',
+  car:'M3 11L5.2 5.7Q5.8 4 8 4H16Q18.2 4 18.8 5.7L21 11Q22 12 22 14V18H2V14Q2 12 3 11ZM3 11H21M3 19V20M21 19V20M5 14.5H7M17 14.5H19M2 9H3M21 9H22',
+  note:'M9 17V5L21 2.5V15M9 9L21 6.5M9 17.5a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M21 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',
+  settings:'M9.6 3.6L10.2 2H13.8L14.4 3.6 16.6 4.6 18.5 4 21 6.5 20.3 8.5 21.2 10.5 22.5 11V14L20.7 14.8 20 16.6 20.5 18.3 18 20.7 16.2 20 14.2 20.8 13.6 22H10.4L9.8 20.8 7.8 20 6 20.7 3.5 18.3 4 16.6 3.3 14.8 1.5 14V11L2.8 10.5 3.7 8.5 3 6.5 5.5 4 7.4 4.6ZM15.5 12.2a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
+  sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1V3M12 21V23M1 12H3M21 12H23M4.2 4.2L5.7 5.7M18.3 18.3L19.8 19.8M4.2 19.8L5.7 18.3M18.3 5.7L19.8 4.2',
+  moon:'M20.8 14.4A9.5 9.5 0 0 1 9.6 3.2 9.5 9.5 0 1 0 20.8 14.4Z',
+  volume:'M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q24 12 19 18',
+  mute:'M3 9H7L12 5V19L7 15H3ZM16 10L21 15M21 10L16 15',
+  plus:'M12 4V20M4 12H20',minus:'M4 12H20',close:'M5 5L19 19M5 19L19 5',
+  right:'M6 21V11Q6 8 9 8H20M15 3L20 8 15 13',straight:'M12 21V3M5 10L12 3 19 10',
+  locate:'M19.5 12A7.5 7.5 0 1 1 4.5 12 7.5 7.5 0 1 1 19.5 12M12 2V4M12 20V22M2 12H4M20 12H22M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+  expand:'M4 9V4H9M15 4H20V9M4 15V20H9M15 20H20V15',shrink:'M4 9H9V4M15 4V9H20M4 15H9V20M15 20V15H20',
+  search:'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 0 1 14 0M16 16L21 21',
+  gauge:'M3 18A10 10 0 1 1 21 18ZM12 15L17 9M5 11L6 12M9 7V8M14 7V8',
+  temp:'M10 14V4a2 2 0 1 1 4 0V14M7 15Q10 12 13 15T21 15M3 19Q6 16 9 19T15 19T21 19M15 5H18M15 9H17',
+  fuel:'M3 21V5Q3 3 5 3H12Q14 3 14 5V21M2 21H15M3 11H14M14 13H16Q17 13 17 15V17Q17 19 19 19T21 17V8L17 4M18 6V9H21',
+  battery:'M4 6H20Q22 6 22 8V18Q22 20 20 20H4Q2 20 2 18V8Q2 6 4 6M6 6V4H9V6M15 6V4H18V6M5 13H9M15 13H19M17 11V15',
+  play:'M6 4Q6 2 8 3L21 11Q22.5 12 21 13L8 21Q6 22 6 20Z',pause:'M6 4H10V20H6ZM14 4H18V20H14Z',
+  next:'M5 5L16 12 5 19ZM18 5H19V19H18Z',prev:'M19 5L8 12 19 19ZM6 5H5V19H6Z',
+  wifi:'M2 8Q12 0 22 8M5.5 12Q12 6.5 18.5 12M9 16Q12 13.5 15 16M12 20V19.8',
+  bt:'M6 7L17 17 11 22V2L17 7 6 17',
+  flag:'M5 22V3Q9 1 13 3T21 3V14Q17 16 13 14T5 14',
+  home:'M3 10L12 3 21 10V21H15V14H9V21H3Z',
+  bag:'M3 8H21V20H3ZM8 8V4H16V8M3 13H21M12 12V15'
+};
+const icon=name=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]}" ${['play','pause','next','prev'].includes(name)?'fill="currentColor" stroke-width="1.3"':''}/></svg>`;
+const sky=`<svg class="sky" viewBox="0 0 50 44" aria-hidden="true"><circle cx="30" cy="16" r="10.5" fill="#ffc461"/><path d="M30 1V0M14 16H12M46 16H48M18 4l-1-1M42 4l1-1M43 27l1 1" stroke="#ffc461" stroke-linecap="round" stroke-width="3"/><path d="M11 40a9 9 0 0 1-1-18 12 12 0 0 1 23-1 9.5 9.5 0 1 1 2 19Z" fill="#dbeaff" stroke="#a1c6f0" stroke-width="1.3"/></svg>`;
+$$('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon));
+$('#weather').innerHTML=sky+'+4°';
+function fit(){
+  const width=Math.round(Math.min(1760,Math.max(1100,innerWidth*810/innerHeight)));
+  app.style.width=width+'px';
+  app.classList.toggle('compact',width<1330);
+  app.style.transform=`scale(${Math.min(innerWidth/width,innerHeight/810)})`;
+}
+window.addEventListener('resize',fit);fit();
+const state={speed:54,rpm:2140,obd:true,hot:false,day:false,route:true,place:0,wide:false,vol:7,restore:7,playing:true,track:0,pos:84,wifi:true,bt:true,tint:false};
+const fmt=n=>n.toFixed(1).replace('.',',');
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const pct=input=>input.style.setProperty('--pct',100*input.value/input.max+'%');
+const point=(v,r)=>{
+  const a=(v*1.5-120)*Math.PI/180;
+  return [250+Math.sin(a)*r,234-Math.cos(a)*r];
+};
+function arc(r,v=160){return `M${point(0,r)}A${r},${r} 0 ${v>120?1:0} 1 ${point(v,r)}`}
+function drawDial(){
+  let ticks='';
+  for(let v=0;v<=160;v+=2){
+    const big=v%20===0,mid=v%10===0;
+    const [x,y]=point(v,169);
+    ticks+=`<path d="M${point(v,212)}L${point(v,big?193:mid?199:205)}" stroke="${big?'var(--ink)':'var(--sub)'}" stroke-width="${big?3:mid?2.4:1.6}" opacity="${big?1:.76}"/>`;
+    if(big)ticks+=`<text x="${x}" y="${y+7}" text-anchor="middle" font-size="20" font-weight="600" fill="var(--muted)">${v}</text>`;
+  }
+  $('#meter').innerHTML=`<defs>
+    <linearGradient id="dialGradient" gradientUnits="userSpaceOnUse" x1="61" y1="343" x2="148" y2="35">
+      <stop stop-color="var(--blue)"/><stop offset="1" stop-color="var(--accent)"/>
+    </linearGradient>
+    <linearGradient id="fadeGlow" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".17"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient>
+    </defs>
+    <path d="${arc(225)}" stroke="var(--track)" fill="none" stroke-width="8" stroke-linecap="round" opacity=".78"/>
+    <path d="${arc(143)}" stroke="var(--line)" fill="none" stroke-width="1.4"/>
+    ${ticks}
+    <path id="tape" stroke="url(#dialGradient)" stroke-width="9" stroke-linecap="round" fill="none" style="filter:drop-shadow(0 0 8px var(--halo))"/>
+    <g id="needle"><path d="M218 16H282L256 85H244Z" fill="url(#fadeGlow)"/><path d="M242 8Q242 5 245 5H255Q258 5 258 8L252 47Q250 51 248 47Z" fill="var(--accent)"/><circle cx="250" cy="9" r="6" fill="white"/></g>`;
+  $('#bars').innerHTML='<i></i>'.repeat(35);
+}
+function telemetry(){
+  const {speed,obd,hot,tint}=state;
+  const rpm=obd?state.rpm:null;
+  const value=speed>60?'var(--alert)':tint&&speed?(speed<40?'var(--warn)':'var(--aqua)'):'var(--ice)';
+  app.style.setProperty('--accent',value);
+  $('.digits').style.color=speed>60||tint&&speed?'var(--accent)':'var(--ink)';
+  $('.digits').style.fontSize=speed>=100?'115px':'140px';
+  $('.digits').style.lineHeight=speed>=100?'133px':'.95';
+  $('.digits').textContent=speed;
+  $('.source span').textContent=obd?'OBD':'GPS';
+  $('.source i').style.background=obd?'var(--aqua)':'var(--warn)';
+  $('#tape').setAttribute('d',speed?arc(225,speed):'');
+  $('#needle').setAttribute('transform',`rotate(${speed*1.5-120} 250 234)`);
+  $('#limit').classList.toggle('exceed',speed>60);
+  $('#mini').innerHTML=`${speed} <small>км/ч · ${obd?'OBD':'GPS'}</small>`;
+  $('#mini').style.color=$('.digits').style.color;
+  $('#rpm b').textContent=obd?rpm.toLocaleString('ru-RU'):'—';
+  $$('#bars i').forEach((el,i)=>el.className=i<Math.round(rpm/200)?(i>=30?'red':'lit'):'');
+  const sensors=[['temp','Антифриз',hot?'105':'88','°C'],['fuel','Расход',speed?fmt(4.7+rpm/900):rpm?'0,8':'0,0',speed?'л/100 км':'л/ч'],['battery','АКБ','14,2','В']];
+  $('#sensors').innerHTML=sensors.map(([ic,name,num,unit],i)=>`<button data-do="car"><span class="row">${icon(ic)}${name}</span><b style="color:${i===0&&hot&&obd?'var(--warn)':'inherit'}">${obd?num:'—'} <small>${unit}</small></b></button>`).join('');
+}
+drawDial();telemetry();
+
+// Условная география. Вся схема рисуется локально, без картографического сервиса.
+const road=(d,width=6,color='street')=>`<path d="${d}" fill="none" stroke="var(--${color})" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const label=(x,y,name,a=0,cls='')=>`<text class="${cls}" transform="translate(${x} ${y}) rotate(${a})" text-anchor="middle">${name}</text>`;
+function city(){
+  let seed=6754;
+  function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
+  function district(id,bounds,angle,x,y,w,h){
+    let content='';
+    for(let i=-7;i<=7;i++){
+      for(let j=-6;j<=6;j++){
+        const bx=i*w,by=j*h;
+        if(Math.abs(bx)>735||Math.abs(by)>805)continue;
+        content+=`<path d="M${bx} ${by}h${w}v${h}" stroke="var(--minor)" stroke-width="${i%3===0?5:3.5}" fill="none"/>`;
+        const cut=7+Math.round(rnd()*8);
+        const bh=h-2*cut,bw=w-2*cut;
+        if(rnd()<.085){
+          content+=`<rect x="${bx+cut}" y="${by+cut}" width="${bw}" height="${bh}" fill="var(--park)" rx="5"/>`;
+          continue;
+        }
+        const count=2+Math.floor(rnd()*3);
+        for(let k=0;k<count;k++){
+          const hh=Math.max(5,bh/count-5);
+          const len=(bw-8)*(.48+.52*rnd());
+          const xx=bx+cut+(k%2?bw-len:0), yy=by+cut+k*bh/count;
+          content+=`<path fill="var(--building)" d="M${xx} ${yy}h${len}v${hh}h-${len*.35}v-${hh*.3}h-${len*.65}Z"/>`;
+        }
+        if(rnd()<.4)content+=road(`M${bx} ${by+h*.55}h${w*.45}v${h*.45}`,1.4,'minor');
+      }
+    }
+    return `<clipPath id="${id}"><path d="${bounds}"/></clipPath><g clip-path="url(#${id})"><g transform="translate(${x} ${y}) rotate(${angle})">${content}</g></g>`;
+  }
+  const bank='M1005 -300 C897 61 686 87 600 285 S644 532 438 792 L-70 1430';
+  const bank2='M1105 -252 C1015 93 778 141 704 324 S750 603 521 857 L-6 1513';
+  const river=bank+'L-6 1513 521 857 C750 603 630 507 704 324 S1015 93 1105 -252Z';
+  const bridge='M-450 184 C-165 160 -43 136 148 157 Q378 184 486 229 L830 361 Q941 398 1112 341 L1570 191';
+  const quay='M216 1118 Q405 756 426 522 L484 230 Q498 169 591 93 L798 -106 1130 -430';
+  const ring='M-350 1030L-107 719 Q230 345 333 152 L625 -383';
+  const riverStreet='M962 -316C854 48 643 77 575 274S611 509 414 770L-140 1430';
+  const green='M699 347L847 402 Q904 426 1027 392 L1072 597 918 816 561 800 Q687 683 689 513Z';
+  const roads=[
+    ['M-227 721 L405 849 926 1026',10],['M-295 338L173 417 442 466 569 489',8],
+    ['M-177 552L455 670',6],['M-159 631L407 735',5],['M-90 241L211 294 458 358 560 384',6],
+    ['M19 847L138 436 272 174 451 -252',8],['M-110 560L180 126 309 -334',7],
+    ['M261 902L367 424 413 205 480 25 644 -339',8],['M172 801L286 443 361 191 497 -154',5],
+    ['M-214 3L141 59 485 131 648 187',8],['M-77 -101L549 20 728 83',6],
+    ['M765 377L793 228 899 168 1443 174',6],['M847 377L872 262 1155 219',7],
+    ['M632 739L744 671Q842 641 945 453L1156 83',8],
+    ['M513 252L489 342Q484 361 463 380L430 401',4],
+    ['M767 331Q726 324 744 290L842 176 1295 -193',7],
+    ['M-176 924L305 528 401 467',5],['M-67 65L161 97 357 161',6]
+  ];
+  let base=district('west','M-1200 -1200H1200L546 110 325 382 70 1260H-1200Z',-62,160,440,114,78)
+    +district('center','M337 158L736 -420 1247 -372 698 571 492 1190 100 1126Z',12,362,438,92,101)
+    +district('east','M684 330L823 102 1443 -657H1950V1600H344L625 718Z',-27,893,314,124,78);
+  base+=`<path d="${green}" fill="var(--park)"/><path d="M728 311L793 213 844 215 807 338Z" fill="var(--park)"/>
+   <path d="M312 191L352 205 305 344 245 313Z M-126 64L50 83 31 131 -161 123Z M386 305L417 217 465 236 449 315Z" fill="var(--park)"/>
+   <clipPath id="forest"><path d="${green}"/></clipPath><g clip-path="url(#forest)">`;
+  for(let i=0;i<480;i++)base+=`<circle cx="${590+rnd()*431}" cy="${371+rnd()*430}" r="${3+10*rnd()}" fill="var(--tree)" opacity=".55"/>`;
+  base+=['M702 410L917 497 818 733','M706 556L917 497 1005 438','M748 376L728 579Q730 653 591 780','M759 394L913 448 856 576 702 509Z','M795 405L744 590 864 643 939 491','M882 399L746 558 663 647','M739 447L895 519','M811 463a27 27 0 1 0 1 0','M649 709L742 594 920 691'].map(d=>road(d,3.2,'path')).join('');
+  base+='</g>';
+  base+=roads.map(([d,w])=>road(d,w)).join('');
+  base+=`<path d="${river}" stroke="var(--bank)" fill="var(--water)" stroke-width="5"/>`;
+  base+=road(riverStreet,10,'street')+road(bank2,6,'minor');
+  for(const [d,w] of [[ring,17],[quay,19],['M-360 401L232 -171',15],[bridge,26]]){
+    base+=road(d,w+5,'land')+road(d,w,'road')+road(d,2.8,'minor');
+  }
+  base+=road('M440 312Q457 229 409 206M366 191Q488 229 520 148M521 242Q465 218 479 183M566 260Q531 244 520 303 Q497 365 479 370',6,'street');
+  base+=road('M182 378Q205 345 177 326T128 353L55 492M322 118Q308 180 248 170L107 155M340 206Q368 180 384 213T346 242Q289 229 321 175',5,'street');
+  base+=label(307,399,'ул. Остоженка',-72)+label(209,221,'Зубовский бульвар',9)+label(235,511,'Тимура Фрунзе',10)
+    +label(103,429,'ул. Льва Толстого',-48)+label(482,529,'Фрунзенская наб.',-79)
+    +label(543,120,'Пречистенская наб.',-42)+label(752,249,'Крымская наб.',-48)
+    +label(621,426,'Москва-река',-83,'riverName')+label(759,475,'Парк Горького',0,'parkName')
+    +label(369,55,'Пречистенка',-61)+label(916,300,'Якиманка',-28)
+    +label(399,660,'Фрунзенская',-50)+label(-75,355,'Хамовники')+label(1023,574,'Ленинский просп.',-52);
+  function poi(x,y,fill,symbol){
+    return `<g transform="translate(${x} ${y})"><circle r="15" fill="${fill}" stroke="var(--land)" stroke-width="3"/>${symbol}</g>`;
+  }
+  const metro='<path d="M-10 5H-4L-5 3 -3-1 0 5 3-1 5 3 4 5H10L8 3 5-7 0 0-5-7-8 3Z" fill="white"/>';
+  base+=poi(316,259,'#d64854',metro)+label(240,263,'Парк культуры')+
+    poi(128,536,'#486da3','<path d="M-3 7V-6H1a4 4 0 0 1 0 8H-3" fill="none" stroke="white" stroke-width="3"/>')+
+    poi(387,340,'#3788b2',`<g transform="translate(-9 -9) scale(.75)" stroke="white" stroke-linecap="round" fill="none" stroke-width="2.2"><path d="${icons.fuel}"/></g>`)+
+    poi(792,132,'#b47b46','<path d="M-7-4H6V0Q6 6 0 6T-7 0ZM5-3Q12-3 7 1H5M-7 8H7" stroke="white" fill="none" stroke-width="2"/>')+
+    poi(759,439,'#368466','<path d="M0-9L-6-1H-4L-8 5H8L4-1H6ZM-1 4V9H1V4" fill="white"/>');
+  return `<defs>
+    <radialGradient id="beacon"><stop stop-color="#60ccff" stop-opacity=".35"/><stop offset="1" stop-color="#288aff" stop-opacity=".13"/></radialGradient>
+    <linearGradient id="arrow" x1="0" x2=".25" y2="1"><stop stop-color="#88edff"/><stop offset="1" stop-color="#186aff"/></linearGradient>
+    </defs><g id="world">${base}
+    <g id="path">
+    ${road('M216 1118Q405 756 426 522L450 400',12,'sub')}
+    ${road('M450 400L484 230Q487 221 499 226L834 355Q933 387 1112 335L1570 185',21,'land')}
+    <path d="M450 400L484 230Q487 221 499 226L834 355Q933 387 1112 335L1570 185" stroke="var(--route)" stroke-width="15" fill="none" style="filter:drop-shadow(0 0 7px #198aff77)"/>
+    <path d="M450 400L484 230Q487 221 499 226L834 355Q933 387 1112 335L1570 185" stroke="#6edbff" stroke-width="5" fill="none"/>
+    <path d="M472 290L484 230Q487 221 499 226L550 246M540 230L551 246 533 251" stroke="#fff" stroke-width="7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    ${label(643,260,'Крымский мост',21)}
+    </g>
+    <g transform="translate(450 400) rotate(11)">
+      <circle r="62" fill="url(#beacon)" stroke="#60c0ff70" stroke-width="1.5"/>
+      <circle r="42" fill="#3fa6ff33"/>
+      <path d="M-3-39Q0-45 3-39L29 22Q31 28 25 26L0 16-25 26Q-31 28-29 22Z" fill="url(#arrow)" stroke="white" stroke-width="5" stroke-linejoin="round" style="filter:drop-shadow(0 3px 5px #022849cc)"/>
+      <path d="M0-32L23 22 0 13Z" fill="#1266e9"/>
+    </g></g>`;
+}
+atlas.innerHTML=city();
+let zoom=1,panX=0,panY=0,drag=null;
+function position(){
+  $('#world').setAttribute('transform',`translate(${450+panX} ${400+panY}) scale(${zoom}) translate(-450 -400)`);
+  $('[data-do=minus]').disabled=zoom<=.8;
+  $('[data-do=plus]').disabled=zoom>=2;
+}
+function center(){panX=panY=0;zoom=1;position()}
+atlas.onpointerdown=e=>{
+  atlas.setPointerCapture(e.pointerId);
+  drag={x:e.clientX,y:e.clientY,px:panX,py:panY};
+};
+atlas.onpointermove=e=>{
+  if(!drag)return;
+  const ratio=atlas.getScreenCTM().a;
+  panX=clamp(drag.px+(e.clientX-drag.x)/ratio,-265,265);
+  panY=clamp(drag.py+(e.clientY-drag.y)/ratio,-225,225);
+  position();
+};
+atlas.onlostpointercapture=()=>drag=null;
+const places=[['Дом','19:01','19 мин','8,4 км','home'],['Работа','19:09','27 мин','12,1 км','bag'],['АЗС','18:49','7 мин','2,6 км','fuel']];
+function navigation(){
+  const {route,place}=state;
+  const [dest,eta,minutes,km]=places[place];
+  $('#path').style.display=route?'':'none';
+  $('#turn').hidden=!route;
+  $('#turn').innerHTML=`${icon('right')}<span><b>350 м</b><span>Крымский мост</span></span>`;
+  $('#end').hidden=!route;
+  const stats=route?[[eta,'Прибытие'],[minutes,'В пути'],[km,'Осталось']]:[['12,6 км','Поездка'],['24 мин','В пути']];
+  $('#summary').innerHTML=stats.map(([num,name])=>`<span><b>${num}</b><small>${name}</small></span>`).join('');
+  $('#summary').dataset.do=route?'route':'car';
+  $('#summary').ariaLabel=route?`Маршрут: ${dest}, ${minutes}, ${km}`:'Данные поездки';
+}
+navigation();
+
+// Условные треки без звуковой дорожки.
+const tracks=[
+  ['Afterglow','Nova Coast',223,'#392564','#ff7969','#ffd698'],
+  ['Полярная ночь','Северный берег',196,'#121b56','#21ccbb','#d3fff3'],
+  ['Blue Highway','Mira West',251,'#13307d','#6887fa','#ffbab2']
+];
+function cover(id,large=false){
+  const [,,,top,base,sun]=tracks[state.track];
+  return `<svg viewBox="0 0 100 100" class="cover ${large?'bigcover':''}" aria-hidden="true">
+    <linearGradient id="${id}" x2=".1" y2=".8"><stop stop-color="${top}"/><stop offset=".76" stop-color="${base}"/><stop offset="1" stop-color="${sun}"/></linearGradient>
+    <rect width="100" height="100" fill="url(#${id})"/>
+    <circle cx="59" cy="46" r="22" fill="${sun}"/>
+    <path fill="${base}" d="M6 35H46L37 36H0M21 44H74L35 45H15M48 50H100L73 51H47M37 55H81V56H37Z"/>
+    <path fill="#472856" opacity=".8" d="M0 45L12 48 23 43 32 54 37 53 49 62 56 60 77 48 83 51 100 40V100H0Z"/>
+    <path fill="#241c40" d="M0 42L31 66 46 70 50 73 68 67 73 61 94 54 100 50V100H0Z"/>
+    <path fill="#0d1027" d="M0 60L14 62 24 71 47 78 60 75 75 69 94 66 100 57V100H0Z"/>
+    <path fill="${base}" d="M48 77Q72 81 44 85T59 100H26Q19 91 42 84T48 77M8 54H10V80H8ZM21 62H22V81H21Z"/>
+    <path d="M3 54Q9 58 21 62T43 71" fill="none" stroke="#17132e" stroke-width="1"/>
+  </svg>`;
+}
+const btn=(action,ic,text='')=>`<button data-do="${action}">${icon(ic)}${text}</button>`;
+function audio(){
+  $('#volume').value=state.vol;pct($('#volume'));
+  const mute=$('[data-do=mute]');
+  mute.innerHTML=icon(state.vol?'volume':'mute');
+  mute.ariaLabel=state.vol?'Отключить звук':'Вернуть звук';
+}
+function transport(){
+  return `<button data-do="prev" aria-label="Предыдущий трек">${icon('prev')}</button>
+    <button class="play" data-do="play" aria-label="${state.playing?'Пауза':'Воспроизвести'}">${icon(state.playing?'pause':'play')}</button>
+    <button data-do="next" aria-label="Следующий трек">${icon('next')}</button>`;
+}
+function music(){
+  const [track,artist]=tracks[state.track];
+  const playing=state.playing?'<svg width="22" height="20" aria-hidden="true"><path d="M2 9V15M8 3V18M14 6V16M20 8V13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>':'';
+  $('.song').innerHTML=`${cover('album')}<span><b>${track}${playing}</b><small>${artist}</small></span>`;
+  $('footer .transport').innerHTML=transport();
+  audio();
+}
+music();
+function stamp(seconds){return `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`}
+function tick(){
+  if(!state.playing||document.hidden)return;
+  if(++state.pos>=tracks[state.track][2])return act('next');
+  if($('#seek')){
+    $('#elapsed').textContent=stamp(state.pos);
+    $('#seek').value=state.pos;pct($('#seek'));
+  }
+}
+setInterval(tick,1000);
+let swipeStart,skipClick=false;
+$('.song').onpointerdown=e=>{
+  swipeStart=e.clientX;
+  e.currentTarget.setPointerCapture(e.pointerId);
+  skipClick=false;
+};
+$('.song').onpointerup=e=>{
+  const dx=e.clientX-swipeStart;
+  if(Math.abs(dx)>35){skipClick=true;act(dx<0?'next':'prev')}
+};
+let active='',toastTimer,lastFocus;
+function toast(text){
+  clearTimeout(toastTimer);
+  $('#toast').textContent=text;
+  $('#toast').hidden=false;
+  toastTimer=setTimeout(()=>$('#toast').hidden=true,1900);
+}
+function closeSheet(){
+  active='';veil.hidden=true;sheet.replaceChildren();
+  [...app.children].forEach(el=>el.inert=false);
+  if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});
+}
+const option=(key,text,selected=false)=>`<button data-do="${key}" class="${selected?'selected':''}" aria-pressed="${selected}">${text}</button>`;
+const row=(key,ic,text,note='')=>`<button class="setting" data-do="${key}"><span>${icon(ic)}${text}</span><small>${note}</small></button>`;
+const stats=items=>`<div class="stats">${items.map(([name,value])=>`<div><small>${name}</small><b>${value}</b></div>`).join('')}</div>`;
+const toggle=(ic,key,on,off)=>row('toggle:'+key,ic,on,state[key]?'Вкл.':off||'Выкл.');
+function panel(key){
+  const {obd,speed,rpm,hot,day,place,route,track,pos,bt,wifi}=state;
+  const [dest,eta,duration,km]=places[place];
+  const [song,artist,length]=tracks[track];
+  const screens={
+    drive:['Условия поездки',`
+      <div class="options">${[[0,'Стоянка'],[54,'Город'],[78,'Выше лимита']].map(([n,name])=>option('speed:'+n,name,speed===n)).join('')}</div>
+      <h3 class="reading">Скорость · ${obd?'OBD':'GPS'} <b id="speedVal">${speed} км/ч</b></h3>
+      <input id="testSpeed" aria-label="Скорость" type="range" value="${speed}" min="0" max="160">
+      <h3 class="reading">Обороты <b id="rpmVal">${obd?rpm+' об/мин':'—'}</b></h3>
+      <input id="testRPM" aria-label="Обороты" type="range" value="${rpm}" min="0" max="7000" step="10" ${obd?'':'disabled'}>
+      ${toggle('bt','obd','Связь с ELM','Нет связи')}
+      ${obd?toggle('temp','hot','Нагрев до 105 °C'):''}
+      <p>Демонстрационные данные. Знак на карте задаёт лимит 60 км/ч. При превышении краснеют цифры и дуга спидометра.</p>`],
+    settings:['Strada Orbit',`
+      <div class="options">${option('leftSide','Приборы слева',!state.rightSide)}${option('rightSide','Приборы справа',state.rightSide)}</div>
+      <div class="options">${option('night',icon('moon')+'Ночь',!day)}${option('day',icon('sun')+'День',day)}</div>
+      ${row('drive','gauge','Условия поездки',speed+' км/ч · '+(obd?'OBD':'GPS'))}
+      ${toggle('gauge','tint','Цвет скорости ниже лимита')}
+      ${row('connect','wifi','Подключения',obd?'ELM подключён':'Без ELM')}
+      ${row('places','flag','Маршрут',route?dest:'Не задан')}
+      ${row('reset','locate','Исходный вид','Сбросить макет')}
+      <p>Интерактивный макет. Карта, время, погода, музыка и данные автомобиля условные. Изменения действуют до перезагрузки.</p>`],
+    car:['Автомобиль',`
+      ${stats([['Скорость ЭБУ',obd?speed+' км/ч':'—'],['Скорость GPS',speed+' км/ч'],['Обороты',obd?rpm:'—'],['Антифриз',obd?(hot?'105':'88')+' °C':'—'],['Напряжение',obd?'14,2 В':'—'],['Расход в час',obd?(speed?fmt((4.7+rpm/900)*speed/100):rpm?'0,8':'0,0')+' л/ч':'—']])}
+      <h3>За поездку</h3>${stats([['Пробег','12,6 км'],['В движении','21 мин'],['Остановки','3 мин']])}
+      ${!obd?'<p>Нет связи с ELM. Скорость берём из GPS, показания датчиков скрыты.</p>':hot?'<p style="color:var(--warn)">Повышенная температура охлаждающей жидкости.</p>':''}
+      ${row('drive','gauge','Условия поездки','Изменить')}${toggle('bt','obd','Связь с ELM','Нет связи')}`],
+    apps:['Приложения',`
+      <div class="options">${btn('places','map','Карта')}${btn('music','note','Музыка')}${btn('car','car','Авто')}</div>
+      ${row('weather','sun','Погода','+4 °C')}${row('connect','wifi','Подключения','Wi-Fi и Bluetooth')}
+      ${row('drive','gauge','Условия поездки','Демо')}${row('settings','settings','Настройки','Orbit')}`],
+    connect:['Подключения',`
+      ${row('wifi','wifi','Wi-Fi',wifi?'Подключено':'Отключено')}
+      ${row('bt','bt','Bluetooth',bt?'Включён':'Выключен')}
+      ${toggle('bt','obd','Сканер ELM','Нет связи')}
+      <p>Удерживайте Wi-Fi или Bluetooth для быстрого переключения. Настройки устройства сохраняются без изменений.</p>`],
+    wifi:['Wi-Fi',`${toggle('wifi','wifi','Wi-Fi')}${wifi?'<p>Точка доступа · стабильное соединение</p>':''}`],
+    bt:['Bluetooth',`${toggle('bt','bt','Bluetooth')}<p>${bt?'Доступно подключение адаптера ELM.':'Bluetooth отключён. Данные OBD недоступны.'}</p>`],
+    weather:['Погода в Москве',`
+      <div class="row spaced"><div class="row" style="gap:16px;font-size:44px">${sky}+4°</div><span>Переменная облачность</span></div>
+      <h3>Сегодня вечером</h3>
+      ${stats([['19:00','+4°'],['20:00','+3°'],['21:00','+2°']])}
+      <h3>На три дня</h3>${stats([['Пн, 28 дек','−1° … +3°'],['Вт, 29 дек','−2° … +1°'],['Ср, 30 дек','−4° … 0°']])}`],
+    music:['Музыка',`
+      ${cover('art',true)}
+      <div class="center"><b style="font-size:28px">${song}</b><br><small>${artist}</small></div>
+      <input aria-label="Позиция в треке" id="seek" type="range" min="0" max="${length}" value="${pos}">
+      <div class="row spaced"><small id="elapsed">${stamp(pos)}</small><small>${stamp(length)}</small></div>
+      <div class="transport row">${transport()}</div>
+      <p class="center">Управление плеером · демонстрация без звука</p>`],
+    route:['Маршрут · '+dest,`
+      ${stats([['Прибытие',eta],['В пути',duration],['Осталось',km]])}
+      <h3>Следующий манёвр</h3>
+      ${row('center','right','Крымский мост','Через 350 м')}
+      ${row('places','flag','Изменить место назначения')}
+      ${row('stopRoute','close','Завершить маршрут')}
+      <p>Схема показывает общий начальный участок демонстрационных маршрутов.</p>`],
+    places:['Куда едем?',`
+      ${places.map(([name,time,dur,distance,ic],i)=>row('place:'+i,ic,name,dur+' · '+distance)).join('')}
+      ${route?row('stopRoute','close','Завершить маршрут'):''}
+      <p>Демонстрационные пункты назначения. Первые 350 м пути совпадают.</p>`],
+    stopRoute:['Завершить маршрут?',`
+      <div class="options">${btn('close','map','Продолжить')}${btn('end','flag','Завершить')}</div>
+      <p>Внизу карты появятся пройденное расстояние и время поездки.</p>`]
+  };
+  const [title,html]=screens[key];
+  if(!active)lastFocus=document.activeElement;
+  active=key;
+  veil.dataset.panel=key;
+  [...app.children].forEach(el=>el.inert=el!==veil&&el.id!=='toast');
+  veil.hidden=false;
+  sheet.innerHTML=`<div class="head row spaced"><h2 id="title">${title}</h2><button id="close" data-do="close" aria-label="Закрыть">${icon('close')}</button></div>${html}`;
+  $$('#sheet input').forEach(pct);
+  $('#close').focus({preventScroll:true});
+}
+function light(day){
+  state.day=day;
+  app.classList.toggle('day',day);
+  const b=$('[data-do=light]');
+  b.innerHTML=icon(day?'moon':'sun');b.ariaLabel=day?'Ночной режим':'Дневной режим';
+}
+function changeSpeed(n){
+  state.speed=n;
+  state.rpm=n===0?820:Math.max(1000,Math.round((1240+n*16.7)/10)*10);
+  telemetry();
+}
+function act(action){
+  const [key,arg]=action.split(':');
+  switch(key){
+    case 'close':closeSheet();break;
+    case 'reset':try{localStorage.removeItem('orbitSide')}catch{}location.reload();break;
+    case 'wide':
+      state.wide=!state.wide;
+      app.classList.toggle('wide',state.wide);
+      $('#expand').innerHTML=icon(state.wide?'shrink':'expand');
+      $('#expand').ariaLabel=state.wide?'Вернуть приборы':'Развернуть карту';
+      center();break;
+    case 'plus':case 'minus':
+      zoom=clamp(Math.round((zoom+(key==='plus'?.2:-.2))*10)/10,.8,2);position();break;
+    case 'center':center();if(active)closeSheet();break;
+    case 'place':case 'end':
+      state.route=key==='place';
+      if(state.route)state.place=+arg;
+      closeSheet();center();navigation();
+      toast(state.route?'Маршрут: '+places[state.place][0]:'Маршрут завершён');break;
+    case 'play':case 'next':case 'prev':
+      if(key==='play')state.playing=!state.playing;
+      else{
+        state.track=(state.track+(key==='next'?1:tracks.length-1))%tracks.length;
+        state.pos=0;
+      }
+      music();
+      if(active==='music')panel(active);
+      break;
+    case 'mute':
+      if(state.vol){state.restore=state.vol;state.vol=0}
+      else state.vol=state.restore;
+      audio();break;
+    case 'light':light(!state.day);break;
+    case 'leftSide':case 'rightSide':
+      state.rightSide=key==='rightSide';app.classList.toggle('rightSide',state.rightSide);
+      try{localStorage.orbitSide=key}catch{}
+      if(state.wide)act('wide');
+      closeSheet();break;
+    case 'day':case 'night':light(key==='day');panel(active);break;
+    case 'speed':changeSpeed(+arg);closeSheet();break;
+    case 'toggle':
+      state[arg]=!state[arg];
+      if(arg==='bt')state.obd=state.bt;
+      if(arg==='obd'&&state.obd)state.bt=true;
+      telemetry();panel(active);break;
+    default:panel(key);
+  }
+}
+let longPress,held=false;
+app.addEventListener('pointerdown',e=>{
+  held=false;
+  const target=e.target.closest('[data-do="wifi"],[data-do="bt"]');
+  if(target)longPress=setTimeout(()=>{held=true;act('toggle:'+target.dataset.do)},600);
+});
+['pointerup','pointercancel'].forEach(name=>window.addEventListener(name,()=>clearTimeout(longPress)));
+app.addEventListener('click',e=>{
+  if(held){held=false;return}
+  if(e.target===veil){closeSheet();return}
+  const target=e.target.closest('[data-do]');
+  if(!target)return;
+  if(target.classList.contains('song')&&skipClick){skipClick=false;return}
+  act(target.dataset.do);
+});
+app.addEventListener('input',e=>{
+  const input=e.target,n=+input.value;
+  pct(input);
+  switch(input.id){
+    case 'testSpeed':
+      changeSpeed(n);
+      $('#speedVal').textContent=n+' км/ч';
+      $('#testRPM').value=state.rpm;pct($('#testRPM'));
+      if(state.obd)$('#rpmVal').textContent=state.rpm+' об/мин';
+      $$('#sheet .options button').forEach(b=>{
+        const hit=+b.dataset.do.split(':')[1]===n;
+        b.classList.toggle('selected',hit);b.ariaPressed=hit;
+      });break;
+    case 'testRPM':state.rpm=n;$('#rpmVal').textContent=n+' об/мин';telemetry();break;
+    case 'volume':state.vol=n;if(n)state.restore=n;audio();break;
+    case 'seek':state.pos=n;$('#elapsed').textContent=stamp(n);break;
+  }
+});
+try{if(localStorage.orbitSide==='rightSide')act('rightSide')}catch{}
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(active)closeSheet();
+    else if(state.wide)act('wide');
+  }
+});
+</script>
+</body>
+</html>

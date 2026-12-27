@@ -113,16 +113,20 @@
             "\nДвижение "+pulseTime(pulseTrip.moving)+"     Стоянка "+pulseTime(pulseTrip.stopped);
     }
 
+    private boolean orbitWide;
     private final class Pulse implements Runnable {
+        final boolean orbit=pulseBool("orbit",false), instrumentsRight=pulseBool("orbit_right",false);
         final int style=pulseInt("pulse_style",0,0,4), mode=pulseInt("pulse_scale",5,0,5);
         final int layout=pulseInt("pulse_layout",0,0,3);
-        final boolean amber=layout==1, route=layout==2, bigText=layout==3;
-        final int base=amber?(LIGHT?0xfffff2da:0xff231a13):pulseBase(style);
-        final int accent=amber?(LIGHT?0xff844500:0xffffba66):pulseAccent(style);
+        final boolean amber=!orbit&&layout==1, route=!orbit&&layout==2, bigText=!orbit&&layout==3;
+        final int base=orbit?(LIGHT?0xffe9eff6:0xff0b1019):amber?(LIGHT?0xfffff2da:0xff231a13):pulseBase(style);
+        final int accent=orbit?(LIGHT?0xff007cc7:0xff59d9ff):amber?(LIGHT?0xff844500:0xffffba66):pulseAccent(style);
         final int secondary=amber?accent:LIGHT?0xff394955:0xffc0cbd5;
         final boolean largeMedia=bigText||pulseBool("pulse_media",false);
         final float radius=new int[]{22,10,18,24,13}[style];
         final float w=mapW, height=boardH, bottom=height-98;
+        final float panelW=Math.min(w*.41f,Math.min(420,bottom*.82f)), panelX=instrumentsRight?w-panelW:0;
+        TextView orbitLimit;
         final AudioManager audio=(AudioManager)getSystemService(AUDIO_SERVICE);
         final List<GradientDrawable> panels=new ArrayList<>();
         final TextView[] readingNames=new TextView[4], readings=new TextView[4], side=new TextView[3], big=new TextView[6];
@@ -182,8 +186,14 @@
             weatherBox=panelWx=null;
             speedTv=topSpeedTv=topOilTv=null;
             faroBar=null;
+            if(orbit){
+                mapW=w-(orbitWide?0:panelW);
+                mapX=orbitWide||instrumentsRight?0:panelW;
+                mapH=bottom;
+                board.setBackgroundColor(base);
+            }
             buildAaCard();
-            if(liveMap!=null) liveMap.setAttributionCentered(w*s/2,(bottom-4)*s);
+            if(liveMap!=null) liveMap.setAttributionCentered(mapW*s/2,(bottom-4)*s);
             place(board,layer,0,0,w,height);
             header();
             controls();
@@ -197,14 +207,15 @@
         }
         void header(){
             float width=w-32;
-            FrameLayout f=box(16,14,width,56);
+            FrameLayout f=orbit?box(panelX,0,panelW,bottom):box(16,14,width,56);
+            if(orbit&&orbitWide)f.setVisibility(View.GONE);
             timeTv=label(f,"",5,0,97,56,32,true);
             weekday=label(f,"",106,7,78,24,14,true);
             calendarDate=label(f,"",106,29,78,20,12,false);
             weekday.setGravity(Gravity.CENTER_VERTICAL);
             calendarDate.setGravity(Gravity.CENTER_VERTICAL);
             dateTv=tv("",12,TEXT,false); greetTv=tv("",12,TEXT,false);
-            search=label(f,"",184,9,124,38,13,true);
+            search=orbit?label(layer,"",mapX+mapW-138,bottom-65,126,50,14,true):label(f,"",184,9,124,38,13,true);
             search.setBackground(round(LIGHT?0x10000000:0x16ffffff,15));
             search.setOnClickListener(v->{
                 openNavApp();
@@ -216,12 +227,13 @@
             List<String> initial=ObdBar.chosen(prefs);
             int count=Math.max(1,Math.min(bigText?2:4,initial.size()));
             float cell=(width-490)/count, left=316;
-            boolean wide=count==4&&initial.contains("cons");
+            if(orbit){cell=panelW/count;left=0;search.setBackground(round(base,14));}
+            boolean wide=!orbit&&count==4&&initial.contains("cons");
             for(int i=0;i<4;i++){
                 float slot=i>=count?0:cell+(wide?("cons".equals(initial.get(i))?30:-10):0);
                 if(i>=count)slot=100;
                 FrameLayout reading=new FrameLayout(Main.this);
-                place(f,reading,left,1,slot,54);
+                place(f,reading,left,orbit?bottom-64:1,slot,54);
                 left+=slot;
                 readingIcons[i]=image(reading,"speed",6,5,14,TEXT);
                 TextView name=readingNames[i]=label(reading,"",24,3,slot-28,18,13,false);
@@ -229,7 +241,8 @@
                 readings[i]=label(reading,"",3,21,slot-8,31,READING_SIZE,true);
                 reading.setOnClickListener(v->openVehiclePanel());
             }
-            for(float x:new float[]{312,width-171}){
+            if(orbit)width=panelW;
+            if(!orbit)for(float x:new float[]{312,width-171}){
                 View line=new View(Main.this); line.setBackgroundColor(0x508091a5);
                 place(f,line,x,15,Math.max(1,1/s),26);
             }
@@ -276,9 +289,19 @@
                 else if(liveMap==null||liveMap.offline()||liveMap.usingFile())showSettings(C_MAP);else fixGps();
             });
             mapState.setVisibility(View.GONE);
+            if(orbit){
+                nav.setTranslationX(mapX*s);nav.setTranslationY(-70*s);
+                lanes.setTranslationX((mapX-navW-12)*s);lanes.setTranslationY(10*s);
+                camBadgeTv.setTranslationX((mapX-navW-12)*s);camBadgeTv.setTranslationY(10*s);
+                mapState.setTranslationX(mapX*s);mapState.setTranslationY(-70*s);
+                orbitLimit=label(layer,"",mapX+mapW-72,14,56,56,23,true);
+                GradientDrawable sign=round(Color.WHITE,28);
+                sign.setStroke(Math.max(2,(int)(5*s)),0xffed4048);
+                orbitLimit.setBackground(sign);orbitLimit.setTextColor(Color.BLACK);
+            }
             updateNavHud();
             float step=Math.min(53,(bottom-202)/6), dh=step*6+12;
-            FrameLayout dock=box(16,bottom-16-dh,58,dh);
+            FrameLayout dock=orbit?box(6,bottom+7,304,84):box(16,bottom-16-dh,58,dh);
             int[] colors={0xff14815c,0xffae671c,0xff3169ba,0xffaf4564};
             for(int i=0;i<6;i++){
                 float size=step-4;
@@ -289,7 +312,8 @@
                     v.setOnClickListener(i==4?b->openDrawer():b->pulseSettings());
                     if(i==5)v.setOnLongClickListener(b->{openSettings();return true;});
                 }
-                place(dock,v,(58-size)/2,8+step*i,size,size);
+                if(orbit)place(dock,v,5+49*i,19,46,46);
+                else place(dock,v,(58-size)/2,8+step*i,size,size);
             }
             sensorBox=box(86,bottom-82,151,66);
             for(int i=0;i<3;i++){
@@ -297,7 +321,7 @@
                 side[i]=label(sensorBox,"",6,4+58*i,139,56,15,true);
                 side[i].setSingleLine(false);side[i].setMaxLines(2);
             }
-            sensorBox.setVisibility(pulseBool("pulse_extra",true)?View.VISIBLE:View.GONE);
+            sensorBox.setVisibility(!orbit&&pulseBool("pulse_extra",true)?View.VISIBLE:View.GONE);
             sensorBox.setOnClickListener(v->{
                 expanded=!expanded;
                 FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)v.getLayoutParams();
@@ -305,18 +329,26 @@
                 v.setLayoutParams(p);
             });
             sensorBox.setOnLongClickListener(v->{pulseSettings();return true;});
-            FrameLayout f=box(w-86,84,70,bottom-100);
             meter=new Meter(false);
-            place(layer,meter,w-(mode==4?176:86),84,mode==4?160:70,bottom-100);
-            f.setOnClickListener(v->showCluster());
-            if(mode==4){
+            if(orbit){
+                if(!orbitWide){
+                    place(layer,meter,panelX,56,panelW,bottom-172);
+                    meter.setOnClickListener(v->showCluster());
+                }
+            }else{
+                FrameLayout f=box(w-86,84,70,bottom-100);
+                place(layer,meter,w-(mode==4?176:86),84,mode==4?160:70,bottom-100);
+                f.setOnClickListener(v->showCluster());
+            }
+            if(!orbit&&mode==4){
                 pointerHit=new View(Main.this);place(layer,pointerHit,w-172,84,84,36);
                 pointerHit.setOnClickListener(v->showCluster());
             }
             if(liveMap!=null){
                 // Между подсказкой манёвра (до y=156) и раскрытой карточкой (от bottom−198).
                 float rowH=Math.min(52,(bottom-198-168-10)/3);
-                FrameLayout zoom=box(pulseBool("pulse_right",false)?w-(mode==4?246:156):86,168,58,3*rowH);
+                if(orbit)rowH=Math.min(52,(bottom-246)/3);
+                FrameLayout zoom=orbit?box(mapX+(pulseBool("pulse_right",false)?mapW-72:14),172,58,3*rowH):box(pulseBool("pulse_right",false)?w-(mode==4?246:156):86,168,58,3*rowH);
                 for(int i=0;i<3;i++){
                     final int n=i;
                     View v;
@@ -333,7 +365,8 @@
         }
         void player(){
             float width=w-32, x=width-788;
-            FrameLayout f=box(16,bottom,width,84);
+            if(orbit){width=w-322;x=width-386;playBg.setColor(accent);}
+            FrameLayout f=orbit?box(314,bottom+7,width,84):box(16,bottom,width,84);
             FrameLayout song=new FrameLayout(Main.this);
             place(f,song,0,0,x,84);
             playerArt=new PlayerArt(Main.this,s,asset("ic/music_note.png"));
@@ -389,6 +422,26 @@
                 Integer previous=pulseLevels.get(audioRoute());
                 setVolume(level>0?0:previous==null?1:Math.min(previous,volume.getMax()));
             });
+            if(orbit){
+                float y=56+(bottom-172)*.54f;
+                speed=label(layer,"",orbitWide?w/2-60:panelX+panelW/2-100,orbitWide?12:y-60,orbitWide?120:200,orbitWide?42:108,orbitWide?32:92,true);
+                origin=label(layer,"",orbitWide?w/2-60:panelX+panelW/2-75,orbitWide?54:y+46,orbitWide?120:150,28,16,false);
+                if(orbitWide){speed.setBackgroundColor(base);origin.setBackgroundColor(base);}
+                speed.setOnClickListener(v->showCluster());
+                miniRev=label(layer,"",panelX,bottom-125,panelW,31,21,true);
+                dial=new Meter(true);
+                place(layer,dial,panelX+panelW/2-58,bottom-100,116,20);
+                dial.setScaleX(2);
+                if(orbitWide){dial.setVisibility(View.GONE);miniRev.setVisibility(View.GONE);}
+                FrameLayout trip=box(mapX+12,bottom-66,193,52);
+                trip1=label(trip,"",4,0,185,26,16,true);
+                trip2=label(trip,"",4,25,185,25,15,false);
+                trip.setOnClickListener(v->tripDialog());
+                TextView expand=label(layer,orbitWide?"Приборы":"Карта",mapX+mapW-124,bottom-128,112,50,16,true);
+                expand.setBackground(round(base,14));
+                expand.setOnClickListener(v->{orbitWide=!orbitWide;rebuild();});
+                return;
+            }
             View divider=new View(Main.this);divider.setBackgroundColor(0x708091a5);
             place(f,divider,x+386,19,Math.max(1,1/s),46);
             speed=label(f,"—",x+394,0,116,64,bigText?60:50,true);
@@ -547,8 +600,14 @@
             int v=Float.isNaN(km)?-1:km<2?0:Math.max(0,Math.round(corrected));
             int shade=useMph()?Math.round(corrected/.621371f):v;
             String digits=v<0?"—":Integer.toString(v);
-            boolean tinted=v>0&&pulseBool("pulse_color",true);
+            boolean tinted=!orbit&&v>0&&pulseBool("pulse_color",true);
             int color=!tinted?accent:pulseInk(shade);
+            if(orbit){
+                int limit=limitShown();
+                orbitLimit.setVisibility(limit>0?View.VISIBLE:View.GONE);
+                put(orbitLimit,String.valueOf(limit));
+                if(limit>0&&v>limit){color=0xffed434e;tinted=true;}
+            }
             if(color!=tone&&tinted&&tone!=0&&tone!=accent){
                 long now=SystemClock.elapsedRealtime();
                 if(pendingTone!=color){pendingTone=color;pendingSince=now;}
@@ -557,7 +616,7 @@
             if(color!=tone){
                 tone=color;
                 int surface=!tinted?base:pulseMix(base,tone,pulseInt("pulse_strength",1,0,2));
-                for(GradientDrawable bg:panels)bg.setColor(surface);
+                if(!orbit)for(GradientDrawable bg:panels)bg.setColor(surface);
                 speed.setTextColor(tinted?tone:TEXT);
                 if(largeSpeed!=null)largeSpeed.setTextColor(tinted?tone:TEXT);
                 if(SDK>=21){volume.setProgressTintList(android.content.res.ColorStateList.valueOf(tone));volume.setThumbTintList(android.content.res.ColorStateList.valueOf(tone));}
@@ -677,6 +736,28 @@
             protected void onDraw(android.graphics.Canvas c){
                 c.scale(s,s);
                 float H=getHeight()/s;
+                if(orbit&&!full&&!small){
+                    float x=panelW/2,y=H*.54f,r=Math.min(x-15,y-8);
+                    rect.set(x-r,y-r,x+r,y+r);
+                    p.setStyle(android.graphics.Paint.Style.STROKE);
+                    p.setStrokeWidth(7);p.setColor(track);c.drawArc(rect,150,240,false,p);
+                    float sweep=240f*Math.min(maximum,Math.max(0,velocity))/maximum;
+                    p.setColor(ink);c.drawArc(rect,150,sweep,false,p);
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    for(int i=0;i<=80;i++){
+                        double a=Math.toRadians(150+3*i);
+                        float dx=(float)Math.cos(a),dy=(float)Math.sin(a),inner=r-(i%10==0?23:15);
+                        p.setStrokeWidth(i%10==0?2:1);p.setColor(secondary);
+                        c.drawLine(x+(r-9)*dx,y+(r-9)*dy,x+inner*dx,y+inner*dy,p);
+                        if(i%10==0&&(!useMph()||i%20==0))number(c,""+(maximum*i/80),x+(r-40)*dx,y+(r-40)*dy,14,secondary,true);
+                    }
+                    if(velocity>=0){
+                        c.save();c.rotate(150+sweep,x,y);
+                        arrow.reset();arrow.moveTo(x+r+4,y-6);arrow.lineTo(x+r-26,y);arrow.lineTo(x+r+4,y+6);arrow.close();
+                        p.setColor(ink);c.drawPath(arrow,p);c.restore();
+                    }
+                    return;
+                }
                 if(full){
                     p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(7);
                     float d=H-28;
