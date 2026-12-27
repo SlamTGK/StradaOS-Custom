@@ -127,6 +127,14 @@
         final float w=mapW, height=boardH, bottom=height-98;
         final float panelW=Math.min(w*.41f,Math.min(420,bottom*.82f)), panelX=instrumentsRight?w-panelW:0;
         TextView orbitLimit;
+        TextView orbitSource;
+        final int orbitText=LIGHT?0xff101e32:0xfff5f8ff, orbitMuted=LIGHT?0xff4f637d:0xffa0afc5;
+        final int orbitTrack=LIGHT?0xffcbd6e6:0xff324056, orbitMint=LIGHT?0xff008c82:0xff40ddc6;
+        final int orbitDock=LIGHT?0xfff9fcff:0xff101722, orbitLine=LIGHT?0x26182f50:0x19ffffff;
+        void rule(FrameLayout parent,float x,float y,float width,float high){
+            View v=new View(Main.this);v.setBackgroundColor(orbitLine);
+            place(parent,v,x,y,Math.max(1/s,width),Math.max(1/s,high));
+        }
         final AudioManager audio=(AudioManager)getSystemService(AUDIO_SERVICE);
         final List<GradientDrawable> panels=new ArrayList<>();
         final TextView[] readingNames=new TextView[4], readings=new TextView[4], side=new TextView[3], big=new TextView[6];
@@ -160,7 +168,7 @@
 
         FrameLayout box(float x,float y,float width,float ht) {
             FrameLayout f=new FrameLayout(Main.this);
-            GradientDrawable bg=round(base,radius);
+            GradientDrawable bg=round(orbit?(LIGHT?Color.WHITE:0xff161e2b):base,orbit?16:radius);
             panels.add(bg); f.setBackground(bg); f.setClickable(true);
             place(layer,f,x,y,width,ht);
             return f;
@@ -195,6 +203,12 @@
             buildAaCard();
             if(liveMap!=null) liveMap.setAttributionCentered(mapW*s/2,(bottom-4)*s);
             place(board,layer,0,0,w,height);
+            if(orbit){
+                View strip=new View(Main.this);strip.setBackgroundColor(orbitDock);
+                place(layer,strip,0,bottom,w,98);
+                rule(layer,0,bottom,w,1);
+                rule(layer,311,bottom+24,1,50);
+            }
             header();
             controls();
             player();
@@ -209,6 +223,15 @@
             float width=w-32;
             FrameLayout f=orbit?box(panelX,0,panelW,bottom):box(16,14,width,56);
             if(orbit&&orbitWide)f.setVisibility(View.GONE);
+            if(orbit){
+                GradientDrawable glow=new GradientDrawable();
+                glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+                glow.setGradientCenter(.5f,.46f);
+                glow.setGradientRadius(panelW*s*.61f);
+                glow.setColors(new int[]{LIGHT?0xffd7eaff:0xff162f44,base});
+                f.setBackground(glow);
+                rule(f,16,bottom-75,panelW-32,1);
+            }
             timeTv=label(f,"",5,0,97,56,32,true);
             weekday=label(f,"",106,7,78,24,14,true);
             calendarDate=label(f,"",106,29,78,20,12,false);
@@ -227,7 +250,10 @@
             List<String> initial=ObdBar.chosen(prefs);
             int count=Math.max(1,Math.min(bigText?2:4,initial.size()));
             float cell=(width-490)/count, left=316;
-            if(orbit){cell=panelW/count;left=0;search.setBackground(round(base,14));}
+            if(orbit){
+                cell=panelW/count;left=0;search.setBackground(round(LIGHT?Color.WHITE:0xff161e2b,14));
+                for(int i=1;i<count;i++)rule(f,cell*i,bottom-55,1,35);
+            }
             boolean wide=!orbit&&count==4&&initial.contains("cons");
             for(int i=0;i<4;i++){
                 float slot=i>=count?0:cell+(wide?("cons".equals(initial.get(i))?30:-10):0);
@@ -302,6 +328,7 @@
             updateNavHud();
             float step=Math.min(53,(bottom-202)/6), dh=step*6+12;
             FrameLayout dock=orbit?box(6,bottom+7,304,84):box(16,bottom-16-dh,58,dh);
+            if(orbit)dock.setBackgroundColor(orbitDock);
             int[] colors={0xff14815c,0xffae671c,0xff3169ba,0xffaf4564};
             for(int i=0;i<6;i++){
                 float size=step-4;
@@ -365,8 +392,9 @@
         }
         void player(){
             float width=w-32, x=width-788;
-            if(orbit){width=w-322;x=width-386;playBg.setColor(accent);}
+            if(orbit){width=w-322;x=width-386;playBg.setColor(orbitText);}
             FrameLayout f=orbit?box(314,bottom+7,width,84):box(16,bottom,width,84);
+            if(orbit){f.setBackgroundColor(orbitDock);rule(f,x+179,20,1,44);}
             FrameLayout song=new FrameLayout(Main.this);
             place(f,song,0,0,x,84);
             playerArt=new PlayerArt(Main.this,s,asset("ic/music_note.png"));
@@ -424,14 +452,19 @@
             });
             if(orbit){
                 float y=56+(bottom-172)*.54f;
-                speed=label(layer,"",orbitWide?w/2-60:panelX+panelW/2-100,orbitWide?12:y-60,orbitWide?120:200,orbitWide?42:108,orbitWide?32:92,true);
+                speed=label(layer,"",orbitWide?w/2-60:panelX+panelW/2-100,orbitWide?12:y-73,orbitWide?120:200,orbitWide?42:120,orbitWide?32:106,true);
+                speed.setIncludeFontPadding(false);
                 origin=label(layer,"",orbitWide?w/2-60:panelX+panelW/2-75,orbitWide?54:y+46,orbitWide?120:150,28,16,false);
                 if(orbitWide){speed.setBackgroundColor(base);origin.setBackgroundColor(base);}
+                else{
+                    origin.setTextColor(orbitMuted);
+                    orbitSource=label(layer,"",panelX,y+73,panelW,24,14,true);
+                    orbitSource.setTextColor(orbitMuted);
+                }
                 speed.setOnClickListener(v->showCluster());
-                miniRev=label(layer,"",panelX,bottom-125,panelW,31,21,true);
+                miniRev=label(layer,"",panelX,bottom-143,panelW,32,21,true);
                 dial=new Meter(true);
-                place(layer,dial,panelX+panelW/2-58,bottom-100,116,20);
-                dial.setScaleX(2);
+                place(layer,dial,panelX+panelW*.16f,bottom-110,panelW*.68f,22);
                 if(orbitWide){dial.setVisibility(View.GONE);miniRev.setVisibility(View.GONE);}
                 FrameLayout trip=box(mapX+12,bottom-66,193,52);
                 trip1=label(trip,"",4,0,185,26,16,true);
@@ -572,6 +605,7 @@
                 ImageView icon=readingIcons[i];
                 icon.setImageBitmap(asset("ic/"+ObdBar.icon(key)+".png"));
                 icon.setColorFilter(LIGHT?0xff42637c:"coolant".equals(key)?0xff77cfc0:"volt".equals(key)?0xff8cb5e0:0xffe6ba7a);
+                if(orbit){icon.setColorFilter(accent);name.setTextColor(orbitMuted);}
                 cell.setOnLongClickListener(v->{
                     Obd.Sensor sensor=ObdBar.sensor(key);
                     if("cons".equals(key)&&!"—".contentEquals(text.getText())&&Obd.FUEL_H.dunit().equals(ObdBar.unitOf(key)))sensor=Obd.FUEL_H;
@@ -591,7 +625,11 @@
             boolean gps=pulseGpsSpeed&&lastOk&&SystemClock.elapsedRealtime()-lastFix<5000;
             float km=Float.isNaN(ob)?(gps?lastKmh:Float.NaN):ob;
             String src=Float.isNaN(km)?"":Float.isNaN(ob)?"GPS":"OBD";
-            put(origin,src.isEmpty()?unit:unit+" · "+src);
+            put(origin,src.isEmpty()||orbitSource!=null?unit:unit+" · "+src);
+            if(orbitSource!=null){
+                put(orbitSource,src.isEmpty()?"":"●  "+src);
+                orbitSource.setTextColor("GPS".equals(src)?accent:orbitMint);
+            }
             if(fullUnit!=null)put(fullUnit,src.isEmpty()?unit:unit+" · "+src);
             // Сохраняем ноль и плавно вводим поправку до 20 км/ч. Данные ЭБУ не меняем.
             float shown=Float.isNaN(ob)?km:km+pulseInt("pulse_obd_offset",0,-15,15)*Math.min(1f,km/20f);
@@ -606,7 +644,7 @@
                 int limit=limitShown();
                 orbitLimit.setVisibility(limit>0?View.VISIBLE:View.GONE);
                 put(orbitLimit,String.valueOf(limit));
-                if(limit>0&&v>limit){color=0xffed434e;tinted=true;}
+                if(limit>0&&v>limit){color=LIGHT?0xffd41f38:0xffff646b;tinted=true;}
             }
             if(color!=tone&&tinted&&tone!=0&&tone!=accent){
                 long now=SystemClock.elapsedRealtime();
@@ -617,7 +655,7 @@
                 tone=color;
                 int surface=!tinted?base:pulseMix(base,tone,pulseInt("pulse_strength",1,0,2));
                 if(!orbit)for(GradientDrawable bg:panels)bg.setColor(surface);
-                speed.setTextColor(tinted?tone:TEXT);
+                speed.setTextColor(tinted?tone:orbit?orbitText:TEXT);
                 if(largeSpeed!=null)largeSpeed.setTextColor(tinted?tone:TEXT);
                 if(SDK>=21){volume.setProgressTintList(android.content.res.ColorStateList.valueOf(tone));volume.setThumbTintList(android.content.res.ColorStateList.valueOf(tone));}
             }
@@ -707,6 +745,7 @@
             final int mint=LIGHT?0xff147864:0xff77e4c3, gold=LIGHT?0xff995800:0xffffc258;
             final int track=0x408090a3, maximum=useMph()?100:160;
             android.graphics.LinearGradient gradient;
+            int gradientInk;
             final boolean small, full;
             final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
             int velocity=-2,rpm=-2,ink,limit;
@@ -740,21 +779,36 @@
                     float x=panelW/2,y=H*.54f,r=Math.min(x-15,y-8);
                     rect.set(x-r,y-r,x+r,y+r);
                     p.setStyle(android.graphics.Paint.Style.STROKE);
-                    p.setStrokeWidth(7);p.setColor(track);c.drawArc(rect,150,240,false,p);
+                    p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                    p.setStrokeWidth(7);p.setColor(orbitTrack);c.drawArc(rect,150,240,false,p);
                     float sweep=240f*Math.min(maximum,Math.max(0,velocity))/maximum;
-                    p.setColor(ink);c.drawArc(rect,150,sweep,false,p);
+                    if(gradient==null||gradientInk!=ink){
+                        gradientInk=ink;
+                        gradient=new android.graphics.LinearGradient(x-.84f*r,y+.48f*r,x-.45f*r,y-.88f*r,
+                            LIGHT?0xff245bdd:0xff3689ff,ink,android.graphics.Shader.TileMode.CLAMP);
+                    }
+                    if(sweep>0){
+                        p.setColor(0x121778eb);p.setStrokeWidth(24);c.drawArc(rect,150,sweep,false,p);
+                        p.setColor(0x241778eb);p.setStrokeWidth(15);c.drawArc(rect,150,sweep,false,p);
+                        p.setColor(Color.WHITE);p.setShader(gradient);p.setStrokeWidth(8);
+                        c.drawArc(rect,150,sweep,false,p);p.setShader(null);
+                    }
+                    rect.inset(r*.36f,r*.36f);p.setColor(orbitLine);p.setStrokeWidth(1.25f);
+                    c.drawArc(rect,150,240,false,p);
+                    p.setStrokeCap(android.graphics.Paint.Cap.BUTT);
                     p.setStyle(android.graphics.Paint.Style.FILL);
                     for(int i=0;i<=80;i++){
                         double a=Math.toRadians(150+3*i);
                         float dx=(float)Math.cos(a),dy=(float)Math.sin(a),inner=r-(i%10==0?23:15);
-                        p.setStrokeWidth(i%10==0?2:1);p.setColor(secondary);
+                        p.setStrokeWidth(i%10==0?2.5f:1.25f);p.setColor(i%10==0?orbitText:orbitMuted);
                         c.drawLine(x+(r-9)*dx,y+(r-9)*dy,x+inner*dx,y+inner*dy,p);
-                        if(i%10==0&&(!useMph()||i%20==0))number(c,""+(maximum*i/80),x+(r-40)*dx,y+(r-40)*dy,14,secondary,true);
+                        if(i%10==0&&(!useMph()||i%20==0))number(c,""+(maximum*i/80),x+r*.75f*dx,y+r*.75f*dy,16,orbitMuted,true);
                     }
                     if(velocity>=0){
                         c.save();c.rotate(150+sweep,x,y);
                         arrow.reset();arrow.moveTo(x+r+4,y-6);arrow.lineTo(x+r-26,y);arrow.lineTo(x+r+4,y+6);arrow.close();
-                        p.setColor(ink);c.drawPath(arrow,p);c.restore();
+                        p.setColor(ink);c.drawPath(arrow,p);
+                        p.setColor(Color.WHITE);c.drawCircle(x+r,y,4.5f,p);c.restore();
                     }
                     return;
                 }
@@ -769,6 +823,15 @@
                     return;
                 }
                 if(small){
+                    if(orbit){
+                        float step=(getWidth()/s-6)/35;
+                        c.save();c.skew(-.23f,0);
+                        for(int i=0;i<35;i++){
+                            float start=6+i*step;
+                            bar(c,start,4,start+step*.69f,17,1,i*200<rpm?(i>=30?0xffff646b:orbitMint):orbitTrack);
+                        }
+                        c.restore();return;
+                    }
                     if(rpm<0)return;
                     for(int i=0;i<35;i++)
                         bar(c,6+3*i,15-5*i/34f,8+3*i,20,0.6f,i*200<rpm?mint:track);
