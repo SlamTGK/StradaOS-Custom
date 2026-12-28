@@ -1,7 +1,7 @@
 name: StradaOS Custom Auto
 on:
   schedule:
-    - cron: '23 */6 * * *'
+    - cron: '23 */3 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -11,7 +11,10 @@ permissions: {}
 
 jobs:
   check:
-    if: github.repository == 'SlamTGK/StradaOS-Custom' && github.ref == 'refs/heads/main' && github.event.repository.private
+    if: >-
+      github.repository == 'SlamTGK/StradaOS-Custom' &&
+      github.repository_id == '1511281562' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     # Для просмотра неопубликованных черновиков нужен доступ на запись.
@@ -124,7 +127,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          [[ $(gh api "repos/$GITHUB_REPOSITORY" --jq .private) == true ]]
+          [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_REPOSITORY_ID" == 1511281562 ]]
           [[ $(gh api "repos/lordnordic-debug/StradaOS/commits/$TAG" --jq .sha) == "$SOURCE" ]]
           cat > notes.md <<EOF
           Custom.$REVISION: настройки Pulse, три компоновки, сверка GPS/OBD, прогрев и поездка. Кнопки карты слева. Ужесточена проверка копии перед сбросом OBD. Испытания диагностики выполнены на симуляторе. Проверить на магнитоле до публикации.
