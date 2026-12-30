@@ -269,7 +269,7 @@ index 3a8fff7..f821a22 100644
                  elm.close();
              }
              if (!alive(g)) break;
-@@ -671,12 +684,13 @@ public class Obd {
+@@ -671,11 +684,12 @@ public class Obd {
          }
      }
  
@@ -283,10 +283,7 @@ index 3a8fff7..f821a22 100644
 +            ObdClear.run(connection);
              if (scanRequested) { scanRequested = false; doScan(); }
              if (freezeRequested) { freezeRequested = false; readFreeze(); }
-             int got = 0;
-@@ -711,13 +725,6 @@ public class Obd {
-             if (empty >= 3) { status = LIVE; statusMsg = "Conectado"; }
-             empty = 0;
+@@ -713,11 +727,4 @@ public class Obd {
              evaluate();
 -            if (clearRequested) {
 -                clearRequested = false;
