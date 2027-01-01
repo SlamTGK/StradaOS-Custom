@@ -53,10 +53,11 @@ diff --git a/app/src/main/java/com/stradaos/launcher/Backup.java b/app/src/main/
      static boolean skip(String k) {
 +        if (k.startsWith(ObdClear.ALLOW_IDLE) || k.startsWith(ObdClear.DEMO_PARKED)) return true;
          for (String p : SKIP) if (k.startsWith(p)) return true;
-@@ -389,2 +390,3 @@
+@@ -369,3 +370,4 @@
+             SharedPreferences p = c.getSharedPreferences("launcher", 0);
+             SharedPreferences.Editor e = p.edit();
 +            e.remove(ObdClear.ALLOW_IDLE).remove(ObdClear.DEMO_PARKED);
-             if (!e.commit()) return "No se pudo guardar la configuración";
-             if (data != null && data.length > 0) {
+             // se quita lo actual (menos lo propio de este equipo) y se pone lo de la copia
 diff --git a/app/src/main/java/com/stradaos/launcher/Elm.java b/app/src/main/java/com/stradaos/launcher/Elm.java
 index a6ed04e..118e1ed 100644
 --- a/app/src/main/java/com/stradaos/launcher/Elm.java
